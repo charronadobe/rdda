@@ -337,6 +337,11 @@ main > .section > div {
   padding: 0 16px;
 }
 
+/* a section left empty (e.g. once page metadata moves into the head) takes no space */
+main > .section:not(:has(*)) {
+  display: none;
+}
+
 main > .section:first-of-type {
   padding-top: 0;
 }
