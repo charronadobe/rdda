@@ -1,2 +1,9 @@
 helix-importer-ui
 *.min.js
+# third-party / generated code: not hand-edited
+deps/
+scripts/at-lsig.js
+# core Edge Delivery library: never modified
+scripts/aem.js
+# local migration working files
+migration-work/

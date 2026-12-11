@@ -1,3 +1,4 @@
+/* eslint-disable import/prefer-default-export -- imported by name */
 /*
  * assetsCatalog — appends metadata for each image imported into
  * ASSETS_FOLDER to a DA sheet (/config/assets-catalog, tab "data"), matching

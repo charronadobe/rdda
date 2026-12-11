@@ -1,3 +1,4 @@
+/* eslint-disable import/prefer-default-export -- imported by name */
 /*
  * themeBrowser — lists the DA site's /assets/themes folder via DA's List API
  * (lib/daAdmin.js listSource), letting the author navigate into each brand's

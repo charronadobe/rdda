@@ -19,6 +19,10 @@ import {
   formatDate,
   PATH_PREFIX,
 } from './utils.js';
+import { getAdobeImsUserDetails } from './utils/analytics.js';
+
+// Document Authoring tools origin (used by the sidekick experimentation plugin)
+export const NX_ORIGIN = 'https://da.live/nx';
 
 /**
  * Moves all the attributes from a given elmenet to another given element.
@@ -246,7 +250,6 @@ function buildAutoBlocks(main) {
           try {
             const { pathname } = new URL(fragment.href);
             const frag = await loadFragment(pathname);
-            console.log('frag', frag);
             fragment.parentElement.replaceWith(...frag.children);
           } catch (error) {
             // eslint-disable-next-line no-console
@@ -265,7 +268,7 @@ function buildAutoBlocks(main) {
  * Decorates formatted links to style them as buttons.
  * @param {HTMLElement} main The main container element
  */
-function decorateButtons(main) {
+export function decorateButtons(main) {
   main.querySelectorAll('p a[href]').forEach((a) => {
     a.title = a.title || a.textContent;
     const p = a.closest('p');
@@ -317,6 +320,7 @@ export function decorateMain(main) {
 async function renderWBDataLayer() {
   const lastPubDateStr = getMetadata('published-time');
   const firstPubDateStr = getMetadata('content_date') || lastPubDateStr;
+  window.wbgData = window.wbgData || {};
   window.wbgData.page = {
     pageInfo: {
       pageCategory: getMetadata('pagecategory'),

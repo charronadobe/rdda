@@ -72,7 +72,7 @@ html[dir="rtl"] .carousel-container .button-container button {
   display: inline;
 }
 
-.carousel-container .button-container a.button:any-link, button {
+.carousel-container .button-container a.button:any-link {
   margin: 0;
 }
   
@@ -250,7 +250,7 @@ html[dir="rtl"] .section > div.carousel-wrapper {
     padding-bottom: 40px;
   }
 
-  .carousel-container .button-container a.button:any-link, button {
+  .carousel-container .button-container a.button:any-link {
     font-size: 14px;
     font-weight: 400;
     line-height: 23px;
@@ -328,7 +328,7 @@ html[dir="rtl"] .section > div.carousel-wrapper {
     padding-bottom: 40px;
   }
 
-  .carousel-container .button-container a.button:any-link, button {
+  .carousel-container .button-container a.button:any-link {
     margin: 0;
   }
 
@@ -361,7 +361,7 @@ html[dir="rtl"] .section > div.carousel-wrapper {
     padding: 96px 10px 96px 0;
   }
 
-  .carousel-container .button-container a.button:any-link, button {
+  .carousel-container .button-container a.button:any-link {
     font-size: 16px;
     font-weight: 400;
     line-height: 24px;

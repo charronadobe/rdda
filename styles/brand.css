@@ -1,0 +1,42 @@
+/* Brand tokens extracted from https://www.mercy.com/ */
+:root {
+  /* palette */
+  --brand-blue: #005eb8;
+  --brand-blue-dark: #004976;
+  --brand-blue-light: #d9e7f4;
+  --brand-grey-light: #f6f6f6;
+  --brand-grey-text: #333;
+  --brand-grey-muted: #757575;
+  --brand-white: #fff;
+  --brand-black: #000;
+
+  /* semantic colors (consumed by styles.css) */
+  --brand-background-color: var(--brand-white);
+  --brand-text-color: var(--brand-black);
+  --brand-dark-color: var(--brand-blue-dark);
+  --brand-light-color: var(--brand-grey-light);
+  --brand-light-text-color: var(--brand-white);
+  --brand-link-color: var(--brand-blue);
+  --brand-link-hover-color: var(--brand-blue-dark);
+  --brand-theme-color: var(--brand-blue);
+
+  /* fonts */
+  --brand-body-font-family: montserrat, montserrat-fallback, verdana, sans-serif;
+  --brand-heading-font-family: montserrat, montserrat-fallback, sans-serif;
+
+  /* heading sizes (mobile first; desktop overrides in styles.css) */
+  --brand-heading-font-size-xxl: 36px;
+  --brand-heading-font-size-xl: 28px;
+  --brand-heading-font-size-l: 24px;
+  --brand-heading-font-size-m: 20px;
+  --brand-heading-font-size-s: 18px;
+  --brand-heading-font-size-xs: 16px;
+
+  /* spacing */
+  --brand-content-max-width: 1312px;
+  --brand-section-padding: 48px;
+
+  /* buttons */
+  --brand-button-radius: 3px;
+  --brand-button-letter-spacing: 2px;
+}

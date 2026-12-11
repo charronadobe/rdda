@@ -1,0 +1,145 @@
+/* band heading (default content above the block) */
+.section.search-doctor-container .default-content-wrapper h2 {
+  margin: 0;
+  padding-bottom: 14px;
+  color: var(--text-light);
+  font-family: var(--heading-font-family);
+  font-size: 12.25px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+/* heading padding provides the gap; drop the generic stacked-wrapper margin */
+.section.search-doctor-container .search-doctor-wrapper {
+  margin-top: 0;
+}
+
+.search-doctor {
+  color: var(--text-light);
+}
+
+.search-doctor .search-doctor-form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* large search glyph left of the input; desktop only */
+.search-doctor .search-doctor-icon {
+  display: none;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  margin-right: 20px;
+  background-color: currentcolor;
+  mask: url('../../icons/search.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+
+.search-doctor .search-doctor-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 42px;
+  margin: 0;
+  padding: 0 14px;
+  border: none;
+  border-radius: 5px;
+  background-color: var(--brand-blue-dark);
+  color: var(--text-light);
+  font-family: var(--body-font-family);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  appearance: none;
+}
+
+.search-doctor .search-doctor-input::placeholder {
+  color: rgb(255 255 255 / 90%);
+  opacity: 1;
+}
+
+.search-doctor .search-doctor-input::-webkit-search-decoration,
+.search-doctor .search-doctor-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-doctor .search-doctor-input:focus {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+/* keep a visible keyboard focus indicator (source removes it) */
+.search-doctor .search-doctor-input:focus-visible {
+  outline: 2px solid var(--text-light);
+  outline-offset: 2px;
+}
+
+/* circular arrow submit button (source .btn.btn--arrow) */
+.search-doctor .search-doctor-submit {
+  display: block;
+  flex-shrink: 0;
+  margin: 0 0 0 10px;
+  padding: 0.4em 0.95em;
+  border: 2px solid currentcolor;
+  border-radius: 42px;
+  background-color: transparent;
+  color: var(--text-light);
+  font-size: 17.5px;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+}
+
+.search-doctor .search-doctor-submit:hover,
+.search-doctor .search-doctor-submit:focus {
+  border-color: var(--brand-blue-dark);
+  background-color: var(--brand-white);
+  color: var(--brand-blue-light);
+}
+
+.search-doctor .search-doctor-submit:focus-visible {
+  outline: 2px solid var(--text-dark);
+  outline-offset: 1px;
+}
+
+.search-doctor .search-doctor-submit-icon {
+  display: block;
+  width: 1em;
+  height: 1em;
+  fill: currentcolor;
+}
+
+@media (width >= 900px) {
+  .section.search-doctor-container .default-content-wrapper h2 {
+    padding-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .search-doctor .search-doctor-icon {
+    display: block;
+  }
+
+  .search-doctor .search-doctor-input {
+    height: 60px;
+    padding: 0 16px;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -0.6px;
+  }
+
+  .search-doctor .search-doctor-submit {
+    margin-left: 20px;
+    padding: 0.65em 1.2em;
+    border-radius: 48px;
+    font-size: 20px;
+  }
+}

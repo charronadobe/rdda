@@ -1,8 +1,12 @@
+/* eslint-disable no-underscore-dangle -- Lit/private-field naming convention */
+// eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
+// eslint-disable-next-line import/no-unresolved
 import { LitElement, html, nothing } from 'da-lit';
 import { loadPageTags, loadGenTags, savePageTags } from './utils.js';
 
 // Super Lite components
+// eslint-disable-next-line import/no-unresolved
 import 'https://da.live/nx/public/sl/components.js';
 
 // Application styles

@@ -290,6 +290,7 @@ export function createWorkfrontClient({
 
 export async function connectWorkfront(host, search = '') {
   if (new URLSearchParams(search).has('demo')) {
+    // eslint-disable-next-line import/no-cycle -- demo client is lazy-loaded only in ?demo mode
     const { createDemoClient, DEMO_CONTEXT } = await import('./demo.js');
     const context = host.context || { ...DEMO_CONTEXT };
     return { client: createDemoClient(context), context };

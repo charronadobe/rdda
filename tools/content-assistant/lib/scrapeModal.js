@@ -1,3 +1,4 @@
+/* eslint-disable import/prefer-default-export -- imported by name */
 /*
  * scrapeModal — shared "Import from URL" dialog used by the Images, Texts,
  * and Theme tabs. Ported/simplified from the UE extension's
@@ -31,7 +32,8 @@ export function openScrapeModal({ token, mode, onComplete }) {
   const overlay = document.createElement('div');
   overlay.className = 'dp-modal-overlay';
 
-  const title = mode === 'texts' ? 'Import Texts' : mode === 'theme' ? 'Import Theme' : 'Import Images';
+  const titles = { texts: 'Import Texts', theme: 'Import Theme' };
+  const title = titles[mode] || 'Import Images';
   overlay.innerHTML = `
     <div class="dp-modal">
       <h3>${title}</h3>

@@ -1,0 +1,19 @@
+{
+  "variantName": "quote-statement",
+  "baseBlock": "quote",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": "Light blue band, centered blue content: bold heading, large italic quotation, blue button 'We're on a mission'.",
+  "contentPattern": "Italic quotation (no attribution) with CTA link to /about-us/mission",
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Centered statement quotation without attribution, optionally followed by CTA links. Row 1: quotation paragraphs plus link-only paragraphs (rendered as actions). Optional row 2: attribution.",
+  "reuseGuidance": "Reuse for centered mission/statement quotes; use the base quote block for attributed testimonials.",
+  "sourceUrl": "https://www.mercy.com/",
+  "blockContent": {
+    "source": "project blocks/quote/quote.js",
+    "rows": "row 1 quotation, optional row 2 attribution",
+    "cells": [
+      "quotation text (+ CTA link 'We're on a mission')"
+    ]
+  }
+}

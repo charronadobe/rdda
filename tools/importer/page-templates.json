@@ -1,0 +1,134 @@
+{
+  "templates": [
+    {
+      "name": "home",
+      "urls": [
+        "https://www.mercy.com/"
+      ],
+      "representativeUrl": "https://www.mercy.com/",
+      "description": "Mercy Health homepage: hero carousel, find-a-doctor search, mission statement, news and events cards, and image/text promo bands",
+      "blocks": [
+        {
+          "name": "carousel-hero",
+          "instances": [
+            "main.page-content > div.banner.banner--carousel",
+            ".banner.banner--carousel"
+          ]
+        },
+        {
+          "name": "search-doctor",
+          "instances": [
+            ".homepage-search form.homepage-search__form"
+          ]
+        },
+        {
+          "name": "quote-statement",
+          "instances": [
+            ".homepage-banner.banner--content .container > div.italic"
+          ]
+        },
+        {
+          "name": "cards-news-scroll",
+          "instances": [
+            ".bg-light-grey1.py4 .news-grid__wrapper"
+          ]
+        },
+        {
+          "name": "columns-media-split",
+          "instances": [
+            "main.page-content > div.flex-wrap"
+          ]
+        }
+      ],
+      "urlPattern": "/",
+      "sections": [
+        {
+          "id": "rc2",
+          "name": "Hero carousel",
+          "selector": [
+            "main.page-content > div.banner.banner--carousel",
+            ".banner.banner--carousel"
+          ],
+          "style": null,
+          "blocks": [
+            "carousel-hero"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "rc3",
+          "name": "Find a doctor search",
+          "selector": [
+            "main.page-content > div.homepage-search",
+            ".homepage-search"
+          ],
+          "style": "blue",
+          "blocks": [
+            "search-doctor"
+          ],
+          "defaultContent": [
+            ".homepage-search h2.homepage-search__heading"
+          ]
+        },
+        {
+          "id": "rc4",
+          "name": "Mercy Health Difference",
+          "selector": [
+            "main.page-content > div.homepage-banner.banner--content",
+            ".homepage-banner.banner--content"
+          ],
+          "style": "light-blue, centered",
+          "blocks": [
+            "quote-statement"
+          ],
+          "defaultContent": [
+            ".homepage-banner.banner--content h3.homepage-banner__heading"
+          ]
+        },
+        {
+          "id": "rc5",
+          "name": "Recent News & Events",
+          "selector": [
+            "main.page-content > div.bg-light-grey1.py4",
+            ".bg-light-grey1.py4"
+          ],
+          "style": "light-grey",
+          "blocks": [
+            "cards-news-scroll"
+          ],
+          "defaultContent": [
+            ".bg-light-grey1.py4 > div.container.mb5 > h2",
+            ".bg-light-grey1.py4 > div.container.mb5 > div:not(.news-grid__wrapper)"
+          ]
+        },
+        {
+          "id": "rc6",
+          "name": "MyChart promo",
+          "selector": [
+            "main.page-content > div.flex-wrap:nth-of-type(5)"
+          ],
+          "style": null,
+          "blocks": [
+            "columns-media-split"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "rc7",
+          "name": "Careers promo",
+          "selector": [
+            "main.page-content > div.flex-wrap:nth-of-type(6)"
+          ],
+          "style": null,
+          "blocks": [
+            "columns-media-split"
+          ],
+          "defaultContent": []
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "projectType": "da"
+  }
+}

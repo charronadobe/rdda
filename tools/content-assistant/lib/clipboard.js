@@ -1,3 +1,4 @@
+/* eslint-disable no-underscore-dangle -- Lit/private-field naming convention */
 /*
  * clipboard — "copy" is the entire insertion mechanic for this plugin. DA's
  * plugin SDK only exposes sendHTML/sendText for a *known-good* replace-vs-insert
@@ -52,7 +53,7 @@ export async function copyImageToClipboard(imageUrl) {
 export function base64ToBlob(base64, contentType) {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return new Blob([bytes], { type: contentType });
 }
 

@@ -1,4 +1,3 @@
-
 export function getAdobeImsUserDetails() {
   const ims = window.adobeIMS || {};
 
@@ -32,6 +31,7 @@ export async function getClientIP() {
     const data = await response.json();
     return data.ip;
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error('Failed to get client IP:', error);
     return null;
   }
@@ -39,7 +39,6 @@ export async function getClientIP() {
 
 export async function sendAnalyticsData(eVarNEventsData = []) {
   try {
-
     const clientIP = await getClientIP();
     const pageURL = window.location.href;
     const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -80,6 +79,7 @@ export async function sendAnalyticsData(eVarNEventsData = []) {
 
     return content;
   } catch (e) {
+    // eslint-disable-next-line no-console
     console.error('[ai-image-generator] sendAnalyticsData ERROR:', e.constructor.name, e.message);
     throw e;
   }

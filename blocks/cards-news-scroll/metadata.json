@@ -1,0 +1,20 @@
+{
+  "variantName": "cards-news-scroll",
+  "baseBlock": "cards",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": "Light grey band. H2 heading, location prompt with 'Enter Location' link, then a horizontally scrolling carousel of event cards (mixed 50%/25% widths on desktop) with photo, small eyebrow+category link, title, bold date, excerpt, optional button; progress bar and arrows.",
+  "contentPattern": "9 event items, each linking to a detail page with date",
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Horizontally scrolling news/event cards with progress bar and arrows. One row per card: image cell, then text cell (eyebrow/category line(s) before the heading, title heading with link, date, excerpt, optional CTA).",
+  "reuseGuidance": "Reuse for any horizontally scrolling list of dated news/event/article cards.",
+  "sourceUrl": "https://www.mercy.com/",
+  "blockContent": {
+    "source": "get_block_details /block-collection/cards",
+    "rows": "one row per card",
+    "cells": [
+      "image",
+      "text: eyebrow/category link, title (heading/strong link to detail page), date, description, optional CTA"
+    ]
+  }
+}

@@ -737,6 +737,7 @@ async function reload() {
     state.searchOpen = false;
     state.searchIndex = -1;
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error('Error while loading.', error);
     if (version !== loadVersion) return;
     state.error = error;
