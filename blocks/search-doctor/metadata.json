@@ -1,0 +1,19 @@
+{
+  "variantName": "search-doctor",
+  "baseBlock": "search",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": "Solid blue band, white uppercase letter-spaced heading, dark-blue input with search icon and arrow submit button.",
+  "contentPattern": "Search form (input + submit) targeting find-a-doctor",
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Inline doctor search bar. One cell with a link to the doctor-finder page (form target) and optional placeholder text; or key/value rows: action, placeholder, param, label. Put the band heading above the block as default content.",
+  "reuseGuidance": "Reuse for any single-field search that submits to another page via GET; set action/param rows.",
+  "sourceUrl": "https://www.mercy.com/",
+  "blockContent": {
+    "source": "project blocks/search + get_block_details /block-collection/search",
+    "rows": "one row",
+    "cells": [
+      "search target URL (source form posts to /find-a-doctor); placeholder text optional"
+    ]
+  }
+}

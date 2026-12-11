@@ -1,0 +1,20 @@
+{
+  "variantName": "columns-media-split",
+  "baseBlock": "columns",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": "White, half-width edge-to-edge image (8:5, left) beside text column: H2-styled title, muted paragraph, blue button. | Mirror of the previous band: text left, half-width image right on desktop (DOM order image first, reordered via l-lg-50/r-lg-50).",
+  "contentPattern": "Image left; 'Manage Your Health Anytime with MyChart' text + 'Log in to MyChart' CTA right | 'Good People are Called to Serve' text + 'Explore Careers' CTA left; image right",
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Half-width image beside vertically centered text + CTA. One row, two cells; author the cells in visual order (image first = image left, image second = image right). Image stacks on top on mobile.",
+  "reuseGuidance": "Reuse for alternating image/text promo bands; use the base columns block for multi-column text layouts.",
+  "sourceUrl": "https://www.mercy.com/",
+  "blockContent": {
+    "source": "get_block_details /block-collection/columns",
+    "rows": "one row",
+    "cells": [
+      "image",
+      "text: title, paragraph, CTA"
+    ]
+  }
+}

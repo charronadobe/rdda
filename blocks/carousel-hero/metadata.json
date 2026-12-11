@@ -1,0 +1,20 @@
+{
+  "variantName": "carousel-hero",
+  "baseBlock": "carousel",
+  "canonicalModel": "standalone",
+  "visualCharacteristics": "Full-bleed photo slides (2) with a white rounded overlay card at left: blue uppercase letter-spaced eyebrow, large blue heading, blue button. Prev/next arrows and dots. Photo background belongs to the block, so the section is not styled.",
+  "contentPattern": "Two slides: image, eyebrow, heading (slide 1 h1, slide 2 styled div), CTA",
+  "options": [],
+  "memberVariantIds": [],
+  "usage": "Homepage hero: rotating full-bleed photo slides, each with an overlay card (eyebrow, heading, CTA). One row per slide: image cell, then text cell.",
+  "reuseGuidance": "Reuse for any full-bleed photo slider with overlay text cards; for a single static hero, author one row.",
+  "sourceUrl": "https://www.mercy.com/",
+  "blockContent": {
+    "source": "get_block_details /block-collection/carousel",
+    "rows": "one row per slide",
+    "cells": [
+      "image",
+      "text: eyebrow paragraph, heading, CTA link"
+    ]
+  }
+}

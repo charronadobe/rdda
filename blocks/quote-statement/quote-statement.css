@@ -1,0 +1,97 @@
+/* quote-statement: centered statement quotation + CTA
+   Section background, padding and alignment come from the section style
+   (e.g. "light-blue, centered") in styles/styles.css. */
+.quote-statement {
+  margin: 32px auto 0;
+  text-align: center;
+}
+
+.quote-statement .quote-statement-figure {
+  margin: 0;
+}
+
+.quote-statement .quote-statement-quotation {
+  margin: 0;
+  padding: 0;
+  color: var(--brand-blue);
+  font-family: var(--body-font-family);
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 100;
+  line-height: 24px;
+}
+
+.quote-statement .quote-statement-quotation p {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.quote-statement .quote-statement-attribution {
+  margin-top: 16px;
+}
+
+.quote-statement .quote-statement-attribution cite {
+  font-style: normal;
+}
+
+.quote-statement .quote-statement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.quote-statement .quote-statement-actions p {
+  margin: 0;
+}
+
+/* CTA: solid blue button, light-blue text (source a.btn.bg-blue.blue10) */
+main .quote-statement .quote-statement-actions a:any-link {
+  display: inline-block;
+  padding: 1.125em 1.875em;
+  border: 2px solid var(--brand-blue);
+  border-radius: var(--brand-button-radius);
+  background-color: var(--brand-blue);
+  color: var(--brand-blue-light);
+  font-family: var(--body-font-family);
+  font-size: 12.25px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: var(--brand-button-letter-spacing);
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: normal;
+  cursor: pointer;
+}
+
+/* source: only the border darkens; background stays #005eb8, no transition */
+main .quote-statement .quote-statement-actions a:any-link:hover,
+main .quote-statement .quote-statement-actions a:any-link:focus-visible {
+  border-color: var(--brand-blue-dark);
+  background-color: var(--brand-blue);
+  color: var(--brand-blue-light);
+  text-decoration: none;
+}
+
+@media (width >= 900px) {
+  .quote-statement {
+    margin-top: 44px;
+  }
+
+  .quote-statement .quote-statement-quotation {
+    font-size: 24px;
+    line-height: 36px;
+  }
+
+  .quote-statement .quote-statement-actions {
+    margin-top: 44px;
+  }
+
+  main .quote-statement .quote-statement-actions a:any-link {
+    font-size: 14px;
+  }
+}
