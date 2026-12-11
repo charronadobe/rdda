@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// eslint-disable-next-line import/no-cycle -- lazy-loaded by api.js only in ?demo mode
 import { WorkfrontError } from './api.js';
 import {
   addPageLink, TASK_STATUSES, taskDraft, taskUpdates,

@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax, no-underscore-dangle -- ported analytics client */
 /*
  * analytics — Content Assistant usage tracking → Adobe Analytics. Ported
  * unchanged from the UE extension (host-agnostic: a direct XML POST to the
@@ -156,7 +157,9 @@ export function track(action) {
       orgId: context.orgId || '',
       importedBrand: context.importedBrand || '',
     };
-    dispatch({ action, fields, aemHost: context.aemHost || '', ts: new Date().toISOString() });
+    dispatch({
+      action, fields, aemHost: context.aemHost || '', ts: new Date().toISOString(),
+    });
   } catch (err) {
     // eslint-disable-next-line no-console
     console.warn('[analytics] track failed:', err && (err.message || err));

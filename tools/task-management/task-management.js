@@ -1,9 +1,11 @@
+/* eslint-disable no-underscore-dangle -- Lit/private-field naming convention */
 // eslint-disable-next-line import/no-unresolved
 import DA_SDK from 'https://da.live/nx/utils/sdk.js';
 // eslint-disable-next-line import/no-unresolved
 import { LitElement, html, nothing } from 'da-lit';
 
 // Super Lite components (sl-button, etc.)
+// eslint-disable-next-line import/no-unresolved
 import 'https://da.live/nx/public/sl/components.js';
 
 // Application styles (adopted into the shadow root)
@@ -156,10 +158,12 @@ async function fetchWorkfrontUsers(instance, token) {
     target.searchParams.set('name_Sort', 'asc');
     target.searchParams.set('$$LIMIT', String(pageSize));
     target.searchParams.set('$$FIRST', String(offset));
+    // eslint-disable-next-line no-await-in-loop -- paginated: each page needs the previous offset
     const resp = await fetch(target.toString(), {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!resp.ok) throw new Error(`Workfront users fetch failed: ${resp.status}`);
+    // eslint-disable-next-line no-await-in-loop
     const json = await resp.json();
     if (json.error || !Array.isArray(json.data)) {
       throw new Error(json.error?.message || 'Invalid Workfront users response.');
@@ -539,9 +543,13 @@ const TASK_ACTIONS = [
   // wfAction = Workfront work-action verb (from the native "Work On It" call).
   // Start is confirmed (acceptWork); Complete/Reject verbs are TBD — capture the
   // "Mark as Done" / reject requests and fill them in to switch off the fallback.
-  { key: 'INP', label: 'Start', icon: 'play', wfAction: 'acceptWork' },
+  {
+    key: 'INP', label: 'Start', icon: 'play', wfAction: 'acceptWork',
+  },
   { key: 'CPL', label: 'Complete', icon: 'check' },
-  { key: 'REJ', label: 'Reject', icon: 'close', variant: 'secondary' },
+  {
+    key: 'REJ', label: 'Reject', icon: 'close', variant: 'secondary',
+  },
 ];
 
 // Statuses from which each action is still available. Anything else → disabled.
@@ -974,6 +982,7 @@ class RefDemoTaskManagement extends LitElement {
     }
   }
 
+  // eslint-disable-next-line class-methods-use-this
   async sendAnalyticsForReview() {
     const analyticsTaskmanagementData = [
       { key: 'eVar16', value: 'da-task-management' },
@@ -986,6 +995,7 @@ class RefDemoTaskManagement extends LitElement {
     } else if (typeof window.sendAnalyticsData === 'function') {
       await window.sendAnalyticsData(analyticsTaskmanagementData);
     } else {
+      // eslint-disable-next-line no-console
       console.warn('sendAnalyticsData is not available');
     }
   }
@@ -1005,9 +1015,9 @@ class RefDemoTaskManagement extends LitElement {
         <div class="task-management-actions">
           <sl-button class="secondary" @click=${this.close}>No</sl-button>
           <sl-button ?disabled=${!this._serviceUrl} @click=${async () => {
-            await this.sendAnalyticsForReview();
-            this.run();
-          }}>Yes</sl-button>
+  await this.sendAnalyticsForReview();
+  this.run();
+}}>Yes</sl-button>
         </div>
       </div>`;
   }
@@ -1324,25 +1334,28 @@ class RefDemoTaskManagement extends LitElement {
         @click=${() => this.selectTab(id)}>${label}</button>`;
   }
 
+  // eslint-disable-next-line class-methods-use-this
   async firstUpdated() {
     const analyticsTaskmanagementData = [
       { key: 'eVar16', value: 'da-task-management' },
       { key: 'pageName', value: 'DATaskManagementUsageInfo' },
     ];
-  
+
     try {
       if (typeof sendAnalyticsData === 'function') {
         await sendAnalyticsData(analyticsTaskmanagementData);
       } else if (typeof window.sendAnalyticsData === 'function') {
         await window.sendAnalyticsData(analyticsTaskmanagementData);
       } else {
+        // eslint-disable-next-line no-console
         console.warn('sendAnalyticsData is not available');
       }
     } catch (e) {
+      // eslint-disable-next-line no-console
       console.error('Task management analytics failed:', e);
     }
   }
-  
+
   render() {
     if (this._allowed === undefined) return nothing; // gate not resolved yet
     if (!this._allowed) return this.renderNoAccess();

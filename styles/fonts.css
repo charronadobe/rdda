@@ -1,6 +1,7 @@
 /* Brand font (mercy.com): Montserrat from Google Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
 
+/* stylelint-disable -- vendored Font Awesome 5.15.4 (third-party, not hand-edited) */
 /*!
  * Font Awesome Free 5.15.4 by @fontawesome - https://fontawesome.com
  * License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License)
@@ -4635,3 +4636,4 @@
    font-family: 'Font Awesome 5 Free';
    font-weight: 900; 
  }
+/* stylelint-enable */

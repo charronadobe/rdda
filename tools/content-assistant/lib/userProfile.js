@@ -1,3 +1,4 @@
+/* eslint-disable import/prefer-default-export -- imported by name */
 /*
  * userProfile — fetch the signed-in user's email from Adobe IMS. Ported
  * verbatim from the UE extension: host-agnostic, only needs a bearer token.

@@ -63,7 +63,7 @@ export default async function createSlider(block) {
   }
 
   // Button Event Handler
-  moveLeftBtns.forEach(btn => {
+  moveLeftBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const carousel = btn.closest('.carousel-container').querySelector('.carousel');
       const carouselItems = carousel.querySelector('ul');
@@ -73,7 +73,7 @@ export default async function createSlider(block) {
     }, true);
   });
 
-  moveRightBtns.forEach(btn => {
+  moveRightBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const carousel = btn.closest('.carousel-container').querySelector('.carousel');
       const carouselItems = carousel.querySelector('ul');
@@ -129,8 +129,11 @@ export default async function createSlider(block) {
           disableRightBtn = true;
         }
       }
-      moveLeftBtn.disabled = disableLeftBtn;
-      moveRightBtn.disabled = disableRightBtn;
+      const container = entries[0].target.closest('.carousel-container');
+      const moveLeftBtn = container?.querySelector(`.${prevBtn}`);
+      const moveRightBtn = container?.querySelector(`.${nextBtn}`);
+      if (moveLeftBtn) moveLeftBtn.disabled = disableLeftBtn;
+      if (moveRightBtn) moveRightBtn.disabled = disableRightBtn;
     } catch (e) {
       /* error structure was not as expected */
     }

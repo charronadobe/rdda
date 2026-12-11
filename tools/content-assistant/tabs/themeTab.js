@@ -1,3 +1,4 @@
+/* eslint-disable import/prefer-default-export -- imported by name */
 /*
  * themeTab — brand-theme scrape, save, and site-wide apply, plus a browser
  * for the newer schema-driven brand-theme structured content under

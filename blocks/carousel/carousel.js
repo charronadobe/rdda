@@ -2,6 +2,18 @@ import { createOptimizedPicture } from '../../scripts/aem.js';
 import { moveInstrumentation } from '../../scripts/scripts.js';
 import createSlider from '../../scripts/slider.js';
 
+/**
+ * Scrolls the carousel to a slide (used by the Universal Editor when a slide is selected).
+ * @param {Element} block carousel block
+ * @param {number|string} index slide index
+ */
+export function showSlide(block, index) {
+  const list = block.querySelector('ul');
+  const slide = list?.children[Number(index)];
+  if (!slide) return;
+  list.scrollTo({ left: slide.offsetLeft - list.offsetLeft, behavior: 'smooth' });
+}
+
 function setCarouselItems(number) {
   document.querySelector('.carousel > ul')?.style.setProperty('--items-per-view', number);
 }
