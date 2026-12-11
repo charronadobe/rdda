@@ -337,13 +337,13 @@ main > .section > div {
   padding: 0 16px;
 }
 
-main > .section:first-of-type {
-  padding-top: 0;
-}
-
 /* a section left empty (e.g. once page metadata moves into the head) takes no space */
 main > .section:not(:has(*)) {
   display: none;
+}
+
+main > .section:first-of-type {
+  padding-top: 0;
 }
 
 main > .section > div + div {
