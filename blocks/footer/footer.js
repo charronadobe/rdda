@@ -2,6 +2,31 @@
 const isDesktop = window.matchMedia('(width >= 900px)');
 
 /**
+ * Parses a fragment and resolves its relative media URLs against the fragment's own URL, so
+ * images keep working on pages in subfolders (Edge Delivery serves them as `./media_…`).
+ * @param {string} html fragment markup
+ * @param {string} baseUrl URL the fragment was fetched from
+ * @returns {HTMLElement} wrapper holding the fragment's sections
+ */
+function parseFragment(html, baseUrl) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const resolve = (url) => new URL(url, baseUrl).href;
+  doc.querySelectorAll('img[src], source[srcset], img[srcset]').forEach((media) => {
+    if (media.hasAttribute('src')) media.setAttribute('src', resolve(media.getAttribute('src')));
+    if (media.hasAttribute('srcset')) {
+      const srcset = media.getAttribute('srcset').split(',').map((part) => {
+        const [url, ...descriptor] = part.trim().split(/\s+/);
+        return [resolve(url), ...descriptor].join(' ');
+      });
+      media.setAttribute('srcset', srcset.join(', '));
+    }
+  });
+  const wrapper = document.createElement('div');
+  wrapper.append(...doc.body.childNodes);
+  return wrapper;
+}
+
+/**
  * Fetches the footer fragment: /content first (local preview), then the site root (DA/EDS).
  * @returns {Promise<HTMLElement|null>} wrapper holding the fragment's sections
  */
@@ -9,9 +34,7 @@ async function fetchFooter() {
   let resp = await fetch('/content/footer.plain.html');
   if (!resp.ok) resp = await fetch('/footer.plain.html');
   if (!resp.ok) return null;
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = await resp.text();
-  return wrapper;
+  return parseFragment(await resp.text(), resp.url);
 }
 
 function el(tag, className) {
