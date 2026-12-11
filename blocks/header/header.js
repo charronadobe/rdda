@@ -313,6 +313,8 @@ function buildSections(section) {
   const list = section.querySelector('ul');
   list.classList.add('nav-list');
   [...list.children].forEach((li) => {
+    // Edge Delivery wraps a list item's text in <p> when the item also holds a sub-list
+    li.querySelectorAll(':scope > p').forEach((p) => p.replaceWith(...p.childNodes));
     li.classList.add('nav-item');
     const sub = li.querySelector(':scope > ul');
     const link = li.querySelector(':scope > a');
