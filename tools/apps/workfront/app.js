@@ -920,6 +920,45 @@ function setupFieldValidation(form) {
   });
 }
 
+function keepAssignmentLabel(task) {
+  const current = state.catalog.users.find((user) => user.id === task.assignedToId);
+  return `${current?.name || (task.assignedToId ? 'Current assignee' : 'Unassigned')} (keep assignment)`;
+}
+
+// Users an "Assign to" field can pick; an edited task's current assignee is the "keep" entry.
+function assigneeOptions(task) {
+  return state.catalog.users
+    .filter((user) => user.active !== false && user.id !== task?.assignedToId);
+}
+
+// Fills an "Assign to" search field. Pass the task when editing; omit it when creating.
+function setupAssignee(input, task) {
+  const keepLabel = task ? keepAssignmentLabel(task) : '';
+  document.getElementById(input.getAttribute('list')).replaceChildren(
+    ...[keepLabel, ...assigneeOptions(task).map(userLabel)].filter(Boolean).map((value) => {
+      const option = node('option');
+      option.value = value;
+      return option;
+    }),
+  );
+  input.value = keepLabel;
+  input.setCustomValidity('');
+}
+
+// The typed text must match a suggestion exactly (or the "keep" entry / empty when creating).
+function resolveAssignee(input, task) {
+  if (input.value === (task ? keepAssignmentLabel(task) : '')) {
+    return { id: task?.assignedToId || '', valid: true };
+  }
+  const user = assigneeOptions(task).find((entry) => userLabel(entry) === input.value);
+  return user ? { id: user.id, valid: true } : { id: '', valid: false };
+}
+
+function validateAssignee(input, task) {
+  input.setCustomValidity(resolveAssignee(input, task).valid
+    ? '' : 'Select a Workfront user from the suggestions.');
+}
+
 // Consider nx-dialog later; retain native dialogs until form and dismissal behavior is migrated.
 function openCreate(projectId) {
   if (!pageKey(state.context) || state.loading || state.error
@@ -935,6 +974,7 @@ function openCreate(projectId) {
   find('#task-project').replaceChildren(...state.catalog.projects.map((project) => new Option(project.name, project.id)));
   if (chosen && state.catalog.projects.some((project) => project.id === chosen)) find('#task-project').value = chosen;
   find('#task-page').value = state.context.url;
+  setupAssignee(find('#task-assignee'));
   updateCreatePermissions();
   find('#create-dialog').showModal();
   find('#task-name').focus();
@@ -954,8 +994,10 @@ async function createTask(event) {
   event.preventDefault();
   if (state.creating || state.createUncertain) return;
   validateTaskName(find('#create-form'));
+  validateAssignee(find('#task-assignee'));
   if (!find('#create-form').reportValidity()) return;
   const values = {
+    assigneeId: resolveAssignee(find('#task-assignee')).id,
     name: find('#task-name').value,
     projectId: find('#task-project').value,
     description: find('#task-brief').value,
@@ -1013,6 +1055,7 @@ function openEdit(task) {
   find('#edit-priority').value = task.priority;
   find('#edit-progress').value = task.percentComplete;
   find('#edit-due').value = dateInputValue(task.dueDate);
+  setupAssignee(find('#edit-assignee'), task);
   find('#edit-error').hidden = true;
   findAll('#edit-form input, #edit-form select, #edit-form textarea, #edit-form button').forEach((control) => { control.disabled = false; });
   find('#edit-dialog').showModal();
@@ -1024,8 +1067,10 @@ async function saveTask(event) {
   const task = state.catalog.tasks.find((entry) => entry.id === state.editing);
   if (!task || !canEdit(task) || taskBusy(task)) return;
   validateTaskName(find('#edit-form'));
+  validateAssignee(find('#edit-assignee'), task);
   if (!find('#edit-form').reportValidity()) return;
   const values = {
+    assigneeId: resolveAssignee(find('#edit-assignee'), task).id,
     name: find('#edit-name').value,
     description: find('#edit-description').value,
     statusCode: find('#edit-status').value,
@@ -1162,6 +1207,21 @@ find('#refresh').addEventListener('click', reload);
 find('#new-task').addEventListener('click', () => openCreate());
 setupFieldValidation(find('#create-form'));
 setupFieldValidation(find('#edit-form'));
+// "Assign to" and "Assign to me" are alternatives: choosing one clears the other.
+find('#task-assignee').addEventListener('input', (event) => {
+  validateAssignee(event.target);
+  if (resolveAssignee(event.target).id) find('#task-assign-me').checked = false;
+});
+find('#task-assign-me').addEventListener('change', (event) => {
+  if (!event.target.checked) return;
+  const input = find('#task-assignee');
+  input.value = '';
+  validateAssignee(input);
+  setFieldError(input);
+});
+find('#edit-assignee').addEventListener('input', (event) => {
+  validateAssignee(event.target, state.catalog.tasks.find((entry) => entry.id === state.editing));
+});
 find('#create-form').addEventListener('submit', createTask);
 find('#task-project').addEventListener('change', () => {
   if (!state.createUncertain) find('#create-error').hidden = true;

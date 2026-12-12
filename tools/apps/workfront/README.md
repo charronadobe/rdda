@@ -110,6 +110,13 @@ name or email and pick a suggestion to add an `@name` mention to the update and
 tag that user in Workfront. Tags appear as chips that can be removed; a tag is
 only sent if its `@name` is still in the update text when you post.
 
+**Edit task** and **New task** also have an **Assign to** field. Search by name
+or email and pick a suggestion; the typed text must match a suggestion exactly.
+Only active Workfront users are suggested. When editing, the default entry
+"(keep assignment)" leaves the assignee unchanged, and a reassignment is
+rechecked against Workfront like any other edited field. When creating, leave it
+empty for no assignee; choosing a user clears **Assign to me** and vice versa.
+
 New tasks can also have a due date, priority, and optional **Assign to me**.
 They still require a project and the current page, saved in the Workfront URL
 field rather than appended to the description.

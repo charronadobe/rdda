@@ -87,6 +87,10 @@ export function taskUpdates(task, values) {
     validateDate(values.dueDate);
     updates.plannedCompletionDate = values.dueDate;
   }
+  // An empty assigneeId means "keep the current assignment".
+  if (values.assigneeId && values.assigneeId !== task.assignedToId) {
+    updates.assignedToID = values.assigneeId;
+  }
   return updates;
 }
 
@@ -97,6 +101,7 @@ const UPDATE_FIELDS = {
   priority: ['priority', 'priority'],
   percentComplete: ['percentComplete', 'progress'],
   plannedCompletionDate: ['dueDate', 'due date'],
+  assignedToID: ['assignedToId', 'assignee'],
 };
 
 /** Lists the fields about to be written that someone else changed since the task was loaded. */
@@ -316,14 +321,14 @@ export function addPageLink(item, page) {
 }
 
 export function taskDraft({
-  name, projectId, description = '', dueDate = '', priority = 2, assignMe = false,
+  name, projectId, description = '', dueDate = '', priority = 2, assignMe = false, assigneeId = '',
 }, page) {
   if (!name?.trim()) throw new Error('Enter a task name.');
   if (!projectId) throw new Error('Select a project.');
   if (!pageKey(page) || !page.url) throw new Error('A current page is required to create a task.');
   validateDate(dueDate);
   validatePriority(priority);
-  if (assignMe && !page.userId) throw new Error('The current Workfront user is required for self-assignment.');
+  if (assignMe && !assigneeId && !page.userId) throw new Error('The current Workfront user is required for self-assignment.');
   const task = {
     type: 'task',
     name: name.trim(),
@@ -331,7 +336,8 @@ export function taskDraft({
     description: description.trim(),
     dueDate,
     priority,
-    assigneeIds: assignMe ? [page.userId] : [],
+    // An explicitly chosen user wins over "Assign to me".
+    assigneeIds: [assigneeId || (assignMe && page.userId)].filter(Boolean),
     notes: [],
     pageUrl: '',
     siteIds: [],

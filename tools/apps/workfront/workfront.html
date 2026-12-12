@@ -96,6 +96,7 @@
           <div class="field nx-form-field"><label for="task-brief">Brief</label><textarea id="task-brief" class="nx-input" name="description" rows="4" maxlength="4000"></textarea></div>
           <div class="field nx-form-field"><label for="task-due">Due date</label><input id="task-due" class="nx-input" name="dueDate" type="date"></div>
           <div class="field nx-form-field"><label for="task-priority">Priority</label><select id="task-priority" class="nx-input" name="priority"><option value="0">None</option><option value="1">Low</option><option value="2" selected>Normal</option><option value="3">High</option><option value="4">Urgent</option></select></div>
+          <div class="field nx-form-field"><label for="task-assignee">Assign to</label><input id="task-assignee" class="nx-input" name="assignee" type="text" list="task-assignee-list" autocomplete="off" placeholder="Search name or email…"><datalist id="task-assignee-list"></datalist></div>
           <label class="nx-checkbox"><input id="task-assign-me" name="assignMe" type="checkbox">Assign to me</label>
           <div class="field field-page nx-form-field"><label for="task-page"><span class="icon" data-icon="link" aria-hidden="true"></span>Page link</label><textarea id="task-page" class="nx-input" rows="2" readonly></textarea></div>
           <p id="create-error" class="inline-error" role="alert" hidden></p>
@@ -111,6 +112,7 @@
           <div class="field nx-form-field"><label for="edit-name">Task name</label><input id="edit-name" class="nx-input" name="name" type="text" maxlength="255" required></div>
           <div class="field nx-form-field"><label for="edit-status">Status</label><select id="edit-status" class="nx-input"></select></div>
           <div class="field nx-form-field"><label for="edit-priority">Priority</label><select id="edit-priority" class="nx-input"></select></div>
+          <div class="field nx-form-field"><label for="edit-assignee">Assign to</label><input id="edit-assignee" class="nx-input" name="assignee" type="text" list="edit-assignee-list" autocomplete="off" placeholder="Search name or email…"><datalist id="edit-assignee-list"></datalist></div>
           <div class="field nx-form-field"><label for="edit-progress">Progress (%)</label><input id="edit-progress" class="nx-input" type="number" min="0" max="100" step="1" required></div>
           <div class="field nx-form-field"><label for="edit-due">Due date</label><input id="edit-due" class="nx-input" type="date"></div>
           <div class="field nx-form-field"><label for="edit-description">Brief</label><textarea id="edit-description" class="nx-input" rows="4"></textarea></div>

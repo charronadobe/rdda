@@ -80,6 +80,7 @@ export function createDemoClient(context = DEMO_CONTEXT) {
   ];
   const task = (id, name, projectId, extra = {}) => baseItem(id, name, 'task', {
     projectId,
+    assignedToId: me.id,
     assigneeIds: [me.id],
     status: 'Not started',
     statusCode: 'NEW',
@@ -164,10 +165,14 @@ export function createDemoClient(context = DEMO_CONTEXT) {
       guard(item.id);
       const latest = findTask(item.id);
       const updates = taskUpdates(latest, values);
-      const { status, plannedCompletionDate, ...rest } = updates;
+      const {
+        status, plannedCompletionDate, assignedToID, ...rest
+      } = updates;
       return save({
         ...latest,
         ...rest,
+        ...(assignedToID !== undefined
+          ? { assignedToId: assignedToID, assigneeIds: [assignedToID] } : {}),
         ...(status !== undefined ? { statusCode: status, status: TASK_STATUSES[status] } : {}),
         ...(plannedCompletionDate !== undefined ? { dueDate: plannedCompletionDate || null } : {}),
       });
@@ -193,6 +198,7 @@ export function createDemoClient(context = DEMO_CONTEXT) {
       sequence += 1;
       const item = task(`demo-created-${sequence}`, draft.name, draft.projectId, {
         ...draft,
+        assignedToId: draft.assigneeIds[0] || '',
         dueDate: draft.dueDate || null,
         requesterId: me.id,
         requesterName: me.name,

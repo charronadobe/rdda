@@ -65,6 +65,8 @@ function normalize(raw, type, origin) {
     memberIds: [...new Set([
       raw.ownerID, ...(raw.projectUsers || []).map((entry) => entry.userID),
     ].filter(Boolean))],
+    // The task's primary assignee (the user the "Assign to" field changes).
+    assignedToId: raw.assignedToID || '',
     assigneeIds: [...new Set([
       raw.assignedToID, ...(raw.assignments || []).map((entry) => entry.assignedToID),
     ].filter(Boolean))],
@@ -251,7 +253,11 @@ export function createWorkfrontClient({
       if (conflicts.length) {
         throw new WorkfrontError(`Someone else changed the ${conflicts.join(', ')} of "${task.name}" in Workfront. Your changes were not saved. Refresh to load the latest values, then edit again.`);
       }
-      return writeTask(task.id, updates);
+      const saved = await writeTask(task.id, updates);
+      if (updates.assignedToID && saved.assignedToId !== updates.assignedToID) {
+        throw new WorkfrontError('Workfront did not confirm the new assignee. Refresh and check Workfront before trying again.', { uncertain: true });
+      }
+      return saved;
     },
     completeTask(taskId) {
       return writeTask(taskId, { status: 'CPL', percentComplete: 100 });
