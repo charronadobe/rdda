@@ -23,7 +23,7 @@ import {
 const API_VERSION = 'v21.0';
 const COMMON_FIELDS = 'ID,referenceNumber,name,description,status,plannedCompletionDate,URL,notes:noteText,notes:owner:name,notes:entryDate';
 const PROJECT_FIELDS = `${COMMON_FIELDS},ownerID,projectUsers:userID`;
-const TASK_FIELDS = `${COMMON_FIELDS},projectID,assignedToID,assignments:assignedToID,assignments:roleID,priority,percentComplete,enteredByID,enteredBy:name,lastUpdateDate`;
+const TASK_FIELDS = `${COMMON_FIELDS},projectID,assignedToID,teamID,assignments:assignedToID,assignments:roleID,priority,percentComplete,enteredByID,enteredBy:name,lastUpdateDate`;
 const USER_FIELDS = 'ID,name,emailAddr,isActive,roleID,userRoles:roleID';
 const CURRENT_USER_FIELDS = `${USER_FIELDS},licenseType,accessLevel:accessLevelPermissions:*`;
 const PAGE_SIZE = 100;
@@ -67,6 +67,8 @@ function normalize(raw, type, origin) {
     ].filter(Boolean))],
     // The task's primary assignee (the user the "Assign to" field changes).
     assignedToId: raw.assignedToID || '',
+    // A team assigned to the task; a team cannot be its primary assignee.
+    teamId: raw.teamID || '',
     assigneeIds: [...new Set([
       raw.assignedToID, ...(raw.assignments || []).map((entry) => entry.assignedToID),
     ].filter(Boolean))],
@@ -206,11 +208,13 @@ export function createWorkfrontClient({
     mode: 'live',
     origin,
     async load() {
-      const [currentUsers, projects, tasks, users] = await Promise.all([
+      const [currentUsers, projects, tasks, users, teams] = await Promise.all([
         request('user/search', { ID: '$$USER.ID', fields: CURRENT_USER_FIELDS }),
         readAll('project', PROJECT_FIELDS),
         readAll('task', TASK_FIELDS),
         readAll('user', USER_FIELDS),
+        // Teams only add choices to the "Assign to" field, so they must never block loading.
+        readAll('team', 'ID,name').catch(() => []),
       ]);
       const currentUser = Array.isArray(currentUsers) ? currentUsers[0] : null;
       if (!currentUser?.ID) throw new WorkfrontError('Workfront did not identify the current user.');
@@ -230,6 +234,9 @@ export function createWorkfrontClient({
             user.roleID, ...(user.userRoles || []).map((entry) => entry.roleID),
           ].filter(Boolean))],
         })).sort((first, second) => first.name.localeCompare(second.name)),
+        teams: teams.filter((team) => team.ID && team.name)
+          .map((team) => ({ id: team.ID, name: team.name }))
+          .sort((first, second) => first.name.localeCompare(second.name)),
       };
     },
     linkPage(taskId, page) {
@@ -254,7 +261,8 @@ export function createWorkfrontClient({
         throw new WorkfrontError(`Someone else changed the ${conflicts.join(', ')} of "${task.name}" in Workfront. Your changes were not saved. Refresh to load the latest values, then edit again.`);
       }
       const saved = await writeTask(task.id, updates);
-      if (updates.assignedToID && saved.assignedToId !== updates.assignedToID) {
+      if ((updates.assignedToID && saved.assignedToId !== updates.assignedToID)
+        || (updates.teamID && saved.teamId !== updates.teamID)) {
         throw new WorkfrontError('Workfront did not confirm the new assignee. Refresh and check Workfront before trying again.', { uncertain: true });
       }
       return saved;
@@ -290,6 +298,7 @@ export function createWorkfrontClient({
         priority: draft.priority,
         ...(draft.dueDate ? { plannedCompletionDate: draft.dueDate } : {}),
         ...(draft.assigneeIds.length ? { assignedToID: draft.assigneeIds[0] } : {}),
+        ...(draft.teamId ? { teamID: draft.teamId } : {}),
         fields: TASK_FIELDS,
       }, 'POST');
       try {

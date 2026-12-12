@@ -112,7 +112,11 @@ only sent if its `@name` is still in the update text when you post.
 
 **Edit task** and **New task** also have an **Assign to** field. Search by name
 or email and pick a suggestion; the typed text must match a suggestion exactly.
-Only active Workfront users are suggested. When editing, the default entry
+Active Workfront users are suggested first, then Workfront teams (shown as
+"Team name (team)"). A team is assigned through the task's team field and can
+sit alongside a user assignee, so picking a team does not clear **Assign to me**;
+teams are optional and the list simply omits them if they cannot be loaded.
+When editing, the default entry
 "(keep assignment)" leaves the assignee unchanged, and a reassignment is
 rechecked against Workfront like any other edited field. When creating, leave it
 empty for no assignee; choosing a user clears **Assign to me** and vice versa.

@@ -28,7 +28,9 @@ const state = {
   client: null,
   host: null,
   context: {},
-  catalog: { projects: [], tasks: [], users: [] },
+  catalog: {
+    projects: [], tasks: [], users: [], teams: [],
+  },
   scope: 'all',
   userFilter: '',
   tab: 'tasks',
@@ -126,6 +128,11 @@ function externalLink(url, label, iconOnly = false) {
   if (!iconOnly) element.append(document.createTextNode(label));
   element.append(icon('arrow-up-right'));
   return element;
+}
+
+// The Workfront team assigned to a task, if any.
+function teamFor(task) {
+  return task.teamId ? (state.catalog.teams || []).find((team) => team.id === task.teamId) : null;
 }
 
 function initials(name) {
@@ -361,11 +368,15 @@ function itemAccordion(item) {
   const ownerIds = item.type === 'task' ? item.assigneeIds || [] : [item.ownerId];
   const users = ownerIds
     .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
+  const team = item.type === 'task' ? teamFor(item) : null;
   if (users.length) {
     const firstName = users[0].name.split(' ')[0];
     const ownerName = users.length > 1 ? `${firstName} +${users.length - 1}` : firstName;
     owner.append(avatar(users[0]), node('span', 'item-owner-name', ownerName));
     owner.title = users.map((user) => user.name).join(', ');
+  } else if (team) {
+    owner.append(node('span', 'item-owner-name', team.name));
+    owner.title = `Team: ${team.name}`;
   } else {
     owner.append(node('span', 'item-owner-name', 'Unassigned'));
     owner.title = 'Unassigned';
@@ -672,6 +683,8 @@ function itemDetail(item) {
     const owners = (item.assigneeIds || [])
       .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
     const content = owners.flatMap((owner) => [avatar(owner), node('span', '', owner.name)]);
+    const team = teamFor(item);
+    if (team) content.push(node('span', '', `${team.name} (team)`));
     info.append(metadata('Assigned to', content.length ? content : 'Unassigned'));
   } else {
     const total = state.catalog.tasks.filter((task) => task.projectId === item.id).length;
@@ -920,20 +933,36 @@ function setupFieldValidation(form) {
   });
 }
 
+function teamLabel(team) {
+  const label = `${team.name || team.id} (team)`;
+  const duplicate = (state.catalog.teams || [])
+    .some((entry) => entry.id !== team.id && entry.name === team.name);
+  return duplicate ? `${label} [${team.id}]` : label;
+}
+
 function keepAssignmentLabel(task) {
-  const current = state.catalog.users.find((user) => user.id === task.assignedToId);
-  return `${current?.name || (task.assignedToId ? 'Current assignee' : 'Unassigned')} (keep assignment)`;
+  const user = state.catalog.users.find((entry) => entry.id === task.assignedToId);
+  const name = user?.name || teamFor(task)?.name
+    || (task.assignedToId || task.teamId ? 'Current assignee' : 'Unassigned');
+  return `${name} (keep assignment)`;
 }
 
-// Users an "Assign to" field can pick; an edited task's current assignee is the "keep" entry.
-function assigneeOptions(task) {
-  return state.catalog.users
-    .filter((user) => user.active !== false && user.id !== task?.assignedToId);
+// What an "Assign to" field can pick: active users, then teams. An edited task's current
+// assignee and team are left out because the "keep" entry stands for them.
+function assigneeChoices(task) {
+  return [
+    ...state.catalog.users
+      .filter((user) => user.active !== false && user.id !== task?.assignedToId)
+      .map((user) => ({ type: 'user', id: user.id, label: userLabel(user) })),
+    ...(state.catalog.teams || [])
+      .filter((team) => team.id !== task?.teamId)
+      .map((team) => ({ type: 'team', id: team.id, label: teamLabel(team) })),
+  ];
 }
 
-// Everything an "Assign to" field can show: the "keep" entry (when editing), then the users.
+// Everything an "Assign to" field can show: the "keep" entry (when editing), then the choices.
 function assigneeLabels(task) {
-  return [task && keepAssignmentLabel(task), ...assigneeOptions(task).map(userLabel)]
+  return [task && keepAssignmentLabel(task), ...assigneeChoices(task).map((choice) => choice.label)]
     .filter(Boolean);
 }
 
@@ -1031,17 +1060,24 @@ function attachCombobox(input, getOptions) {
 }
 
 // The typed text must match a suggestion exactly (or the "keep" entry / empty when creating).
+// Returns the picked user or team; "keep" and empty text pick nothing.
 function resolveAssignee(input, task) {
   if (input.value === (task ? keepAssignmentLabel(task) : '')) {
-    return { id: task?.assignedToId || '', valid: true };
+    return { type: '', id: '', valid: true };
   }
-  const user = assigneeOptions(task).find((entry) => userLabel(entry) === input.value);
-  return user ? { id: user.id, valid: true } : { id: '', valid: false };
+  const choice = assigneeChoices(task).find((entry) => entry.label === input.value);
+  return choice ? { ...choice, valid: true } : { type: '', id: '', valid: false };
 }
 
 function validateAssignee(input, task) {
   input.setCustomValidity(resolveAssignee(input, task).valid
-    ? '' : 'Select a Workfront user from the suggestions.');
+    ? '' : 'Select a Workfront user or team from the suggestions.');
+}
+
+// Splits an "Assign to" pick into the user and team ids the model expects.
+function assigneeValues(input, task) {
+  const { type, id } = resolveAssignee(input, task);
+  return { assigneeId: type === 'user' ? id : '', teamId: type === 'team' ? id : '' };
 }
 
 // Consider nx-dialog later; retain native dialogs until form and dismissal behavior is migrated.
@@ -1082,7 +1118,7 @@ async function createTask(event) {
   validateAssignee(find('#task-assignee'));
   if (!find('#create-form').reportValidity()) return;
   const values = {
-    assigneeId: resolveAssignee(find('#task-assignee')).id,
+    ...assigneeValues(find('#task-assignee')),
     name: find('#task-name').value,
     projectId: find('#task-project').value,
     description: find('#task-brief').value,
@@ -1155,7 +1191,7 @@ async function saveTask(event) {
   validateAssignee(find('#edit-assignee'), task);
   if (!find('#edit-form').reportValidity()) return;
   const values = {
-    assigneeId: resolveAssignee(find('#edit-assignee'), task).id,
+    ...assigneeValues(find('#edit-assignee'), task),
     name: find('#edit-name').value,
     description: find('#edit-description').value,
     statusCode: find('#edit-status').value,
@@ -1292,14 +1328,16 @@ find('#refresh').addEventListener('click', reload);
 find('#new-task').addEventListener('click', () => openCreate());
 setupFieldValidation(find('#create-form'));
 setupFieldValidation(find('#edit-form'));
-// "Assign to" and "Assign to me" are alternatives: choosing one clears the other.
+// Picking a user and "Assign to me" are alternatives: choosing one clears the other.
+// A team can be combined with "Assign to me", so picking one leaves the checkbox alone.
 find('#task-assignee').addEventListener('input', (event) => {
   validateAssignee(event.target);
-  if (resolveAssignee(event.target).id) find('#task-assign-me').checked = false;
+  if (resolveAssignee(event.target).type === 'user') find('#task-assign-me').checked = false;
 });
 find('#task-assign-me').addEventListener('change', (event) => {
   if (!event.target.checked) return;
   const input = find('#task-assignee');
+  if (resolveAssignee(input).type !== 'user') return;
   input.value = '';
   validateAssignee(input);
   setFieldError(input);

@@ -91,6 +91,9 @@ export function taskUpdates(task, values) {
   if (values.assigneeId && values.assigneeId !== task.assignedToId) {
     updates.assignedToID = values.assigneeId;
   }
+  if (values.teamId && values.teamId !== task.teamId) {
+    updates.teamID = values.teamId;
+  }
   return updates;
 }
 
@@ -102,6 +105,7 @@ const UPDATE_FIELDS = {
   percentComplete: ['percentComplete', 'progress'],
   plannedCompletionDate: ['dueDate', 'due date'],
   assignedToID: ['assignedToId', 'assignee'],
+  teamID: ['teamId', 'team'],
 };
 
 /** Lists the fields about to be written that someone else changed since the task was loaded. */
@@ -322,6 +326,7 @@ export function addPageLink(item, page) {
 
 export function taskDraft({
   name, projectId, description = '', dueDate = '', priority = 2, assignMe = false, assigneeId = '',
+  teamId = '',
 }, page) {
   if (!name?.trim()) throw new Error('Enter a task name.');
   if (!projectId) throw new Error('Select a project.');
@@ -338,6 +343,7 @@ export function taskDraft({
     priority,
     // An explicitly chosen user wins over "Assign to me".
     assigneeIds: [assigneeId || (assignMe && page.userId)].filter(Boolean),
+    teamId,
     notes: [],
     pageUrl: '',
     siteIds: [],

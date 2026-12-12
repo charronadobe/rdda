@@ -39,6 +39,10 @@ export function createDemoClient(context = DEMO_CONTEXT) {
     person('demo-designer', 'Jamie Rivera', 'jamie.rivera@example.com'),
     person('demo-editor', 'Sam Okafor', 'sam.okafor@example.com'),
   ];
+  const teams = [
+    { id: 'demo-team-content', name: 'Content Team' },
+    { id: 'demo-team-design', name: 'Design Team' },
+  ];
   const [me, peer] = users;
   const baseItem = (id, name, type, extra = {}) => ({
     id,
@@ -56,6 +60,7 @@ export function createDemoClient(context = DEMO_CONTEXT) {
     requesterName: me.name,
     lastUpdateDate: date(-1),
     assigneeIds: [],
+    teamId: '',
     roleIds: [],
     pageUrl: '',
     siteIds: [],
@@ -154,6 +159,7 @@ export function createDemoClient(context = DEMO_CONTEXT) {
         projects,
         tasks,
         users,
+        teams,
       });
     },
     async linkPage(taskId, page) {
@@ -166,11 +172,12 @@ export function createDemoClient(context = DEMO_CONTEXT) {
       const latest = findTask(item.id);
       const updates = taskUpdates(latest, values);
       const {
-        status, plannedCompletionDate, assignedToID, ...rest
+        status, plannedCompletionDate, assignedToID, teamID, ...rest
       } = updates;
       return save({
         ...latest,
         ...rest,
+        ...(teamID !== undefined ? { teamId: teamID } : {}),
         ...(assignedToID !== undefined
           ? { assignedToId: assignedToID, assigneeIds: [assignedToID] } : {}),
         ...(status !== undefined ? { statusCode: status, status: TASK_STATUSES[status] } : {}),
