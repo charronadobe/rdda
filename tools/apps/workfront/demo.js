@@ -31,9 +31,13 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 
 export function createDemoClient(context = DEMO_CONTEXT) {
   const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
+  const person = (id, name, email) => ({
+    id, name, email, active: true, roleIds: [],
+  });
   const users = [
-    { id: 'demo-author', name: 'Demo Author', roleIds: [] },
-    { id: 'demo-designer', name: 'Jamie Rivera', roleIds: [] },
+    person('demo-author', 'Demo Author', 'demo.author@example.com'),
+    person('demo-designer', 'Jamie Rivera', 'jamie.rivera@example.com'),
+    person('demo-editor', 'Sam Okafor', 'sam.okafor@example.com'),
   ];
   const [me, peer] = users;
   const baseItem = (id, name, type, extra = {}) => ({

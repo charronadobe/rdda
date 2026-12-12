@@ -47,6 +47,7 @@ const state = {
   commentBlocked: new Set(),
   uncertain: new Set(),
   noteDrafts: new Map(),
+  mentionDrafts: new Map(),
   editing: null,
   titleTarget: null,
   previousTitleScope: 'page',
@@ -66,6 +67,7 @@ const scopeNames = {
   project: 'Selected project',
 };
 const avatarColors = ['teal', 'coral', 'blue', 'gold'];
+const COMMENT_MAX_LENGTH = 2000;
 // Load the shared toast without blocking startup, so a da-nx outage cannot stop the app loading.
 // eslint-disable-next-line import/no-unresolved
 const sharedToast = import('https://main--da-nx--adobe.aem.live/nx2/blocks/shared/toast/toast.js')
@@ -505,6 +507,89 @@ async function completeTask(task) {
   }
 }
 
+function userLabel(user) {
+  const label = `${user.name || user.id}${user.email ? ` (${user.email})` : ''}`;
+  const duplicate = state.catalog.users.some((entry) => entry.id !== user.id
+    && entry.name === user.name && entry.email === user.email);
+  return duplicate ? `${label} [${user.id}]` : label;
+}
+
+const mentionText = (user) => `@${user.name || user.email || user.id}`;
+
+// "Tag a user" search field: pick a suggestion to @mention that user in the update.
+function tagPicker(task, textarea) {
+  const users = state.catalog.users.filter((user) => user.active !== false);
+  const listId = `tag-users-${task.id}`;
+  const label = node('label', 'field nx-form-field', 'Tag a user');
+  const input = node('input', 'nx-input');
+  input.type = 'text';
+  input.setAttribute('list', listId);
+  input.setAttribute('aria-label', 'Tag a user');
+  input.autocomplete = 'off';
+  input.placeholder = 'Search name or email…';
+  input.disabled = taskBusy(task);
+  const list = node('datalist');
+  list.id = listId;
+  label.append(input, list);
+  const chips = node('div', 'note-mentions');
+  chips.setAttribute('aria-label', 'Tagged users');
+  const tagged = () => (state.mentionDrafts.get(task.id) || [])
+    .map((id) => users.find((user) => user.id === id)).filter(Boolean);
+
+  function refresh() {
+    const current = tagged();
+    const available = users.filter((user) => !current.some((item) => item.id === user.id));
+    list.replaceChildren(...available.map((user) => {
+      const option = node('option');
+      option.value = userLabel(user);
+      return option;
+    }));
+    chips.replaceChildren(...current.map((user) => {
+      const chip = button(`${user.name || user.id} (remove tag)`, '', 'mention-chip');
+      chip.setAttribute('aria-label', `Remove tag for ${user.name || user.id}`);
+      chip.disabled = taskBusy(task);
+      chip.addEventListener('click', () => {
+        state.mentionDrafts.set(task.id, current.filter((item) => item.id !== user.id)
+          .map((item) => item.id));
+        refresh();
+      });
+      return chip;
+    }));
+  }
+
+  function addMention(user) {
+    const prefix = textarea.value.trimEnd();
+    const draft = `${prefix}${prefix ? ' ' : ''}${mentionText(user)} `;
+    if (draft.length > COMMENT_MAX_LENGTH) {
+      notify(`Updates cannot exceed ${COMMENT_MAX_LENGTH} characters.`, true);
+      return false;
+    }
+    textarea.value = draft;
+    state.noteDrafts.set(task.id, draft);
+    state.mentionDrafts.set(task.id, [...tagged().map((item) => item.id), user.id]);
+    return true;
+  }
+
+  input.addEventListener('input', () => {
+    const current = tagged();
+    const user = users.find((entry) => !current.some((item) => item.id === entry.id)
+      && userLabel(entry) === input.value);
+    if (!user || !addMention(user)) return;
+    input.value = '';
+    refresh();
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
+  refresh();
+  return {
+    label,
+    chips,
+    // Only users whose @name is still in the update text are tagged.
+    mentions: (text) => tagged().filter((user) => text.includes(mentionText(user))),
+  };
+}
+
 function noteForm(task) {
   const form = node('form', 'note-form');
   const label = node('label', 'field nx-form-field', 'New update');
@@ -518,7 +603,8 @@ function noteForm(task) {
   input.disabled = taskBusy(task);
   submit.disabled = taskBusy(task);
   label.append(input);
-  form.append(label, submit);
+  const tags = tagPicker(task, input);
+  form.append(label, tags.label, tags.chips, submit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (taskBusy(task)) return;
@@ -527,12 +613,14 @@ function noteForm(task) {
       notify('Enter an update before posting.', true);
       return;
     }
+    const mentions = tags.mentions(text);
     state.writing.add(task.id);
     render();
     try {
-      const note = await state.client.addNote(task.id, text);
+      const note = await state.client.addNote(task.id, text, mentions);
       task.notes.unshift(note);
       state.noteDrafts.delete(task.id);
+      state.mentionDrafts.delete(task.id);
       notifyWrite('Update posted to Workfront.', 'Update posted');
     } catch (error) {
       writeError(error, task, true);

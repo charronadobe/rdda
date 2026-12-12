@@ -24,7 +24,7 @@ const API_VERSION = 'v21.0';
 const COMMON_FIELDS = 'ID,referenceNumber,name,description,status,plannedCompletionDate,URL,notes:noteText,notes:owner:name,notes:entryDate';
 const PROJECT_FIELDS = `${COMMON_FIELDS},ownerID,projectUsers:userID`;
 const TASK_FIELDS = `${COMMON_FIELDS},projectID,assignedToID,assignments:assignedToID,assignments:roleID,priority,percentComplete,enteredByID,enteredBy:name,lastUpdateDate`;
-const USER_FIELDS = 'ID,name,roleID,userRoles:roleID';
+const USER_FIELDS = 'ID,name,emailAddr,isActive,roleID,userRoles:roleID';
 const CURRENT_USER_FIELDS = `${USER_FIELDS},licenseType,accessLevel:accessLevelPermissions:*`;
 const PAGE_SIZE = 100;
 
@@ -222,6 +222,8 @@ export function createWorkfrontClient({
         users: [...people.values()].map((user) => ({
           id: user.ID,
           name: user.name,
+          email: user.emailAddr || '',
+          active: user.isActive !== false,
           roleIds: [...new Set([
             user.roleID, ...(user.userRoles || []).map((entry) => entry.roleID),
           ].filter(Boolean))],
@@ -254,12 +256,17 @@ export function createWorkfrontClient({
     completeTask(taskId) {
       return writeTask(taskId, { status: 'CPL', percentComplete: 100 });
     },
-    async addNote(taskId, text) {
+    async addNote(taskId, text, mentions = []) {
       if (!text.trim()) throw new WorkfrontError('Enter an update before posting.');
+      const note = { noteObjCode: 'TASK', objID: taskId, noteText: text.trim() };
       const raw = await request('note', {
-        noteObjCode: 'TASK',
-        objID: taskId,
-        noteText: text.trim(),
+        // Tagged users are sent as USER tags so Workfront notifies them.
+        ...(mentions.length ? {
+          updates: JSON.stringify({
+            ...note,
+            tags: mentions.map((user) => ({ objID: user.id, objObjCode: 'USER', userID: user.id })),
+          }),
+        } : note),
         fields: 'ID,noteText,owner:name,entryDate',
       }, 'POST');
       if (!raw?.ID || typeof raw.noteText !== 'string') {

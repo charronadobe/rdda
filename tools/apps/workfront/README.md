@@ -105,6 +105,10 @@ and Complete; an existing custom status is preserved unless you change it.
 Mark complete sets status to Complete and progress to 100%; tasks requiring an
 approval workflow may need to be completed in Workfront instead.
 Notes remain readable on both tasks and projects; posting is task-only.
+The update form also has a **Tag a user** field above **Post update**. Search by
+name or email and pick a suggestion to add an `@name` mention to the update and
+tag that user in Workfront. Tags appear as chips that can be removed; a tag is
+only sent if its `@name` is still in the update text when you post.
 
 New tasks can also have a due date, priority, and optional **Assign to me**.
 They still require a project and the current page, saved in the Workfront URL

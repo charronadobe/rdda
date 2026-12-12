@@ -643,8 +643,39 @@
     margin-block: 12px;
   }
 
+  .note-form .field {
+    margin-bottom: 0;
+  }
+
   .note-form .button {
     justify-self: start;
+  }
+
+  .note-mentions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .note-mentions:empty {
+    display: none;
+  }
+
+  .mention-chip {
+    max-width: 100%;
+    padding: 4px 10px;
+    font: inherit;
+    overflow-wrap: anywhere;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .mention-chip:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .row-chevron {
