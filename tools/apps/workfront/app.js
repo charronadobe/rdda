@@ -931,18 +931,103 @@ function assigneeOptions(task) {
     .filter((user) => user.active !== false && user.id !== task?.assignedToId);
 }
 
-// Fills an "Assign to" search field. Pass the task when editing; omit it when creating.
+// Everything an "Assign to" field can show: the "keep" entry (when editing), then the users.
+function assigneeLabels(task) {
+  return [task && keepAssignmentLabel(task), ...assigneeOptions(task).map(userLabel)]
+    .filter(Boolean);
+}
+
+// Resets an "Assign to" field. Pass the task when editing; omit it when creating.
 function setupAssignee(input, task) {
-  const keepLabel = task ? keepAssignmentLabel(task) : '';
-  document.getElementById(input.getAttribute('list')).replaceChildren(
-    ...[keepLabel, ...assigneeOptions(task).map(userLabel)].filter(Boolean).map((value) => {
-      const option = node('option');
-      option.value = value;
-      return option;
-    }),
-  );
-  input.value = keepLabel;
+  input.value = task ? keepAssignmentLabel(task) : '';
   input.setCustomValidity('');
+}
+
+// Turns a text input into a combobox that lists every option as soon as it is focused or
+// clicked (including its arrow), narrowing only once the user types. A native datalist filters
+// by the current text, so it stays empty while the field holds the "(keep assignment)" entry.
+function attachCombobox(input, getOptions) {
+  const list = node('div', 'user-suggestions');
+  list.id = `${input.id}-listbox`;
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+  input.parentElement.classList.add('combo');
+  input.classList.add('combo-input');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-expanded', 'false');
+  input.after(list);
+  let shown = [];
+  let active = -1;
+
+  function hide() {
+    list.hidden = true;
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function pick(value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hide();
+  }
+
+  function highlight(index) {
+    active = index;
+    [...list.children].forEach((option, position) => {
+      option.setAttribute('aria-selected', String(position === index));
+    });
+    if (index >= 0) {
+      input.setAttribute('aria-activedescendant', list.children[index].id);
+      list.children[index].scrollIntoView({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  // An empty filter shows every option.
+  function show(filter = '') {
+    const query = filter.trim().toLowerCase();
+    shown = getOptions().filter((value) => !query || value.toLowerCase().includes(query));
+    list.replaceChildren(...shown.map((value, index) => {
+      const option = node('div', 'user-suggestion', value);
+      option.id = `${list.id}-${index}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      // Keep focus in the field so the blur handler does not close the list before the click.
+      option.addEventListener('pointerdown', (event) => event.preventDefault());
+      option.addEventListener('click', () => pick(value));
+      return option;
+    }));
+    highlight(-1);
+    list.hidden = !shown.length;
+    input.setAttribute('aria-expanded', String(!list.hidden));
+  }
+
+  input.addEventListener('focus', () => show());
+  input.addEventListener('click', () => { if (list.hidden) show(); });
+  input.addEventListener('input', () => show(input.value));
+  input.addEventListener('blur', hide);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) show();
+      if (!shown.length) return;
+      highlight(event.key === 'ArrowDown'
+        ? (active + 1) % shown.length
+        : (active <= 0 ? shown.length : active) - 1);
+    } else if (event.key === 'Enter' && !list.hidden && active >= 0) {
+      event.preventDefault();
+      pick(shown[active]);
+    } else if (event.key === 'Escape' && !list.hidden) {
+      // Close only the list, not the dialog around it.
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+    }
+  });
 }
 
 // The typed text must match a suggestion exactly (or the "keep" entry / empty when creating).
@@ -1219,8 +1304,14 @@ find('#task-assign-me').addEventListener('change', (event) => {
   validateAssignee(input);
   setFieldError(input);
 });
+const editingTask = () => state.catalog.tasks.find((entry) => entry.id === state.editing);
 find('#edit-assignee').addEventListener('input', (event) => {
-  validateAssignee(event.target, state.catalog.tasks.find((entry) => entry.id === state.editing));
+  validateAssignee(event.target, editingTask());
+});
+attachCombobox(find('#task-assignee'), () => assigneeLabels());
+attachCombobox(find('#edit-assignee'), () => {
+  const task = editingTask();
+  return task ? assigneeLabels(task) : [];
 });
 find('#create-form').addEventListener('submit', createTask);
 find('#task-project').addEventListener('change', () => {

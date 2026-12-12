@@ -446,6 +446,23 @@
     background: var(--s2-gray-100);
   }
 
+  /* "Assign to" combobox: the list reuses .user-suggestions; the arrow is drawn on the input. */
+  .combo {
+    position: relative;
+  }
+
+  .combo .user-suggestions {
+    max-height: 220px;
+  }
+
+  .field .combo-input {
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23808080' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    background-size: 12px;
+  }
+
   .items-pane {
     display: block;
     min-width: 0;
