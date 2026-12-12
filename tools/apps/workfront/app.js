@@ -972,9 +972,10 @@ function setupAssignee(input, task) {
   input.setCustomValidity('');
 }
 
-// Turns a text input into a combobox that lists every option as soon as it is focused or
-// clicked (including its arrow), narrowing only once the user types. A native datalist filters
-// by the current text, so it stays empty while the field holds the "(keep assignment)" entry.
+// Turns a text input into a combobox. Focusing or clicking it (including its arrow) empties the
+// field so it works as a search box with the cursor in it, lists every option and highlights the
+// current value. Typing narrows the list; picking an option sets it, and leaving the field
+// without picking puts the previous value back.
 function attachCombobox(input, getOptions) {
   const list = node('div', 'user-suggestions');
   list.id = `${input.id}-listbox`;
@@ -989,6 +990,17 @@ function attachCombobox(input, getOptions) {
   input.after(list);
   let shown = [];
   let active = -1;
+  let editing = false; // the field is currently acting as a search box
+  let previous = ''; // the committed value, restored when nothing is picked
+  let silent = false; // ignore the input events dispatched below
+
+  // Sets the value and tells other listeners (validation, "Assign to me" sync) about it.
+  function setValue(value) {
+    input.value = value;
+    silent = true;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    silent = false;
+  }
 
   function hide() {
     list.hidden = true;
@@ -998,8 +1010,17 @@ function attachCombobox(input, getOptions) {
   }
 
   function pick(value) {
-    input.value = value;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setValue(value);
+    previous = value;
+    editing = false;
+    hide();
+  }
+
+  // Ends the search. An exactly typed option is kept; anything else restores the old value.
+  function close(cancel = false) {
+    if (editing && (cancel || !getOptions().includes(input.value))) setValue(previous);
+    previous = input.value;
+    editing = false;
     hide();
   }
 
@@ -1035,26 +1056,41 @@ function attachCombobox(input, getOptions) {
     input.setAttribute('aria-expanded', String(!list.hidden));
   }
 
-  input.addEventListener('focus', () => show());
-  input.addEventListener('click', () => { if (list.hidden) show(); });
-  input.addEventListener('input', () => show(input.value));
-  input.addEventListener('blur', hide);
+  // Starts a search: empty field, every option listed, the current value highlighted.
+  function open() {
+    editing = true;
+    previous = input.value;
+    input.value = '';
+    show();
+    highlight(shown.indexOf(previous));
+  }
+
+  input.addEventListener('focus', () => { if (!editing) open(); });
+  input.addEventListener('click', () => { if (!editing) open(); });
+  input.addEventListener('input', () => {
+    if (silent) return;
+    editing = true;
+    show(input.value);
+  });
+  input.addEventListener('blur', () => close());
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      if (list.hidden) show();
+      if (!editing) open();
       if (!shown.length) return;
       highlight(event.key === 'ArrowDown'
         ? (active + 1) % shown.length
         : (active <= 0 ? shown.length : active) - 1);
-    } else if (event.key === 'Enter' && !list.hidden && active >= 0) {
+    } else if (event.key === 'Enter' && editing) {
+      // Choose the highlighted (or only) match; never submit the form from a half-typed search.
       event.preventDefault();
-      pick(shown[active]);
-    } else if (event.key === 'Escape' && !list.hidden) {
-      // Close only the list, not the dialog around it.
+      if (active >= 0) pick(shown[active]);
+      else if (shown.length === 1) pick(shown[0]);
+    } else if (event.key === 'Escape' && editing) {
+      // Cancel the search only, not the dialog around it.
       event.preventDefault();
       event.stopPropagation();
-      hide();
+      close(true);
     }
   });
 }
