@@ -962,6 +962,23 @@ function assigneeChoices(kind) {
   ];
 }
 
+// An "x in a circle" remove icon, drawn inline so CSS can set its colours.
+function removeIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'pill-remove-icon');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const circle = document.createElementNS(ns, 'circle');
+  circle.setAttribute('cx', '8');
+  circle.setAttribute('cy', '8');
+  circle.setAttribute('r', '8');
+  const cross = document.createElementNS(ns, 'path');
+  cross.setAttribute('d', 'M5.3 5.3l5.4 5.4M10.7 5.3l-5.4 5.4');
+  svg.append(circle, cross);
+  return svg;
+}
+
 // Shows each picked user/team as a pill; clicking a pill removes it from the selection.
 function renderAssignees(kind) {
   const picked = assignees[kind];
@@ -974,7 +991,9 @@ function renderAssignees(kind) {
     })),
   ];
   find(assigneePills[kind]).replaceChildren(...pills.map((pill) => {
-    const element = button(`${pill.label} (remove)`, '', 'mention-chip');
+    const element = node('button', 'mention-chip assignee-pill');
+    element.type = 'button';
+    element.append(node('span', 'assignee-pill-name', pill.label), removeIcon());
     element.setAttribute('aria-label', `Remove ${pill.label}`);
     element.addEventListener('click', () => {
       picked[pill.list] = picked[pill.list].filter((id) => id !== pill.id);
