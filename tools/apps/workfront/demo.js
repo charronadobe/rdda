@@ -60,7 +60,7 @@ export function createDemoClient(context = DEMO_CONTEXT) {
     requesterName: me.name,
     lastUpdateDate: date(-1),
     assigneeIds: [],
-    teamId: '',
+    teamIds: [],
     roleIds: [],
     pageUrl: '',
     siteIds: [],
@@ -172,14 +172,16 @@ export function createDemoClient(context = DEMO_CONTEXT) {
       const latest = findTask(item.id);
       const updates = taskUpdates(latest, values);
       const {
-        status, plannedCompletionDate, assignedToID, teamID, ...rest
+        status, plannedCompletionDate, assignments, ...rest
       } = updates;
       return save({
         ...latest,
         ...rest,
-        ...(teamID !== undefined ? { teamId: teamID } : {}),
-        ...(assignedToID !== undefined
-          ? { assignedToId: assignedToID, assigneeIds: [assignedToID] } : {}),
+        ...(assignments ? {
+          assigneeIds: assignments.userIds,
+          assignedToId: assignments.userIds[0] || '',
+          teamIds: assignments.teamIds,
+        } : {}),
         ...(status !== undefined ? { statusCode: status, status: TASK_STATUSES[status] } : {}),
         ...(plannedCompletionDate !== undefined ? { dueDate: plannedCompletionDate || null } : {}),
       });

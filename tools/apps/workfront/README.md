@@ -110,16 +110,18 @@ name or email and pick a suggestion to add an `@name` mention to the update and
 tag that user in Workfront. Tags appear as chips that can be removed; a tag is
 only sent if its `@name` is still in the update text when you post.
 
-**Edit task** and **New task** also have an **Assign to** field. Search by name
-or email and pick a suggestion; the typed text must match a suggestion exactly.
-Active Workfront users are suggested first, then Workfront teams (shown as
-"Team name (team)"). A team is assigned through the task's team field and can
-sit alongside a user assignee, so picking a team does not clear **Assign to me**;
-teams are optional and the list simply omits them if they cannot be loaded.
-When editing, the default entry
-"(keep assignment)" leaves the assignee unchanged, and a reassignment is
-rechecked against Workfront like any other edited field. When creating, leave it
-empty for no assignee; choosing a user clears **Assign to me** and vice versa.
+**Edit task** and **New task** have an **Assign to** field that adds assignees.
+Click it to list every active Workfront user, then Workfront teams (shown as
+"Team name (team)"), and type to search by name or email. Picking one adds a pill
+below the field; click a pill to remove it. A task can have several users and
+teams. When editing, the pills start as the task's current assignees and nothing
+is written until **Save changes**: the final set of pills is then saved as the
+task's assignment list, and Workfront is asked to confirm it. Saving replaces the
+whole list in Workfront, so role-only assignments are carried over but per-person
+assignment percentages are reset. A reassignment is also rechecked against
+Workfront like any other edited field, so it is not saved if someone else changed
+the assignees in the meantime. Teams are optional; the list omits them if they
+cannot be loaded. On **New task**, **Assign to me** simply adds you to the pills.
 
 New tasks can also have a due date, priority, and optional **Assign to me**.
 They still require a project and the current page, saved in the Workfront URL

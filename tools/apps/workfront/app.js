@@ -130,9 +130,10 @@ function externalLink(url, label, iconOnly = false) {
   return element;
 }
 
-// The Workfront team assigned to a task, if any.
-function teamFor(task) {
-  return task.teamId ? (state.catalog.teams || []).find((team) => team.id === task.teamId) : null;
+// The Workfront teams assigned to a task.
+function teamsFor(task) {
+  return (task.teamIds || [])
+    .map((id) => (state.catalog.teams || []).find((team) => team.id === id)).filter(Boolean);
 }
 
 function initials(name) {
@@ -368,15 +369,17 @@ function itemAccordion(item) {
   const ownerIds = item.type === 'task' ? item.assigneeIds || [] : [item.ownerId];
   const users = ownerIds
     .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
-  const team = item.type === 'task' ? teamFor(item) : null;
+  const teams = item.type === 'task' ? teamsFor(item) : [];
+  const everyone = [...users.map((user) => user.name), ...teams.map((team) => `${team.name} (team)`)];
   if (users.length) {
     const firstName = users[0].name.split(' ')[0];
     const ownerName = users.length > 1 ? `${firstName} +${users.length - 1}` : firstName;
     owner.append(avatar(users[0]), node('span', 'item-owner-name', ownerName));
-    owner.title = users.map((user) => user.name).join(', ');
-  } else if (team) {
-    owner.append(node('span', 'item-owner-name', team.name));
-    owner.title = `Team: ${team.name}`;
+    owner.title = everyone.join(', ');
+  } else if (teams.length) {
+    const ownerName = teams.length > 1 ? `${teams[0].name} +${teams.length - 1}` : teams[0].name;
+    owner.append(node('span', 'item-owner-name', ownerName));
+    owner.title = everyone.join(', ');
   } else {
     owner.append(node('span', 'item-owner-name', 'Unassigned'));
     owner.title = 'Unassigned';
@@ -683,8 +686,7 @@ function itemDetail(item) {
     const owners = (item.assigneeIds || [])
       .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
     const content = owners.flatMap((owner) => [avatar(owner), node('span', '', owner.name)]);
-    const team = teamFor(item);
-    if (team) content.push(node('span', '', `${team.name} (team)`));
+    teamsFor(item).forEach((team) => content.push(node('span', '', `${team.name} (team)`)));
     info.append(metadata('Assigned to', content.length ? content : 'Unassigned'));
   } else {
     const total = state.catalog.tasks.filter((task) => task.projectId === item.id).length;
@@ -940,43 +942,62 @@ function teamLabel(team) {
   return duplicate ? `${label} [${team.id}]` : label;
 }
 
-function keepAssignmentLabel(task) {
-  const user = state.catalog.users.find((entry) => entry.id === task.assignedToId);
-  const name = user?.name || teamFor(task)?.name
-    || (task.assignedToId || task.teamId ? 'Current assignee' : 'Unassigned');
-  return `${name} (keep assignment)`;
-}
+// The users and teams picked in each dialog's "Assign to" field; they are shown as pills.
+const assignees = {
+  create: { users: [], teams: [] },
+  edit: { users: [], teams: [] },
+};
+const assigneePills = { create: '#task-assignees', edit: '#edit-assignees' };
 
-// What an "Assign to" field can pick: active users, then teams. An edited task's current
-// assignee and team are left out because the "keep" entry stands for them.
-function assigneeChoices(task) {
+// What a field can still add: active users, then teams, that are not picked yet.
+function assigneeChoices(kind) {
+  const picked = assignees[kind];
   return [
     ...state.catalog.users
-      .filter((user) => user.active !== false && user.id !== task?.assignedToId)
+      .filter((user) => user.active !== false && !picked.users.includes(user.id))
       .map((user) => ({ type: 'user', id: user.id, label: userLabel(user) })),
     ...(state.catalog.teams || [])
-      .filter((team) => team.id !== task?.teamId)
+      .filter((team) => !picked.teams.includes(team.id))
       .map((team) => ({ type: 'team', id: team.id, label: teamLabel(team) })),
   ];
 }
 
-// Everything an "Assign to" field can show: the "keep" entry (when editing), then the choices.
-function assigneeLabels(task) {
-  return [task && keepAssignmentLabel(task), ...assigneeChoices(task).map((choice) => choice.label)]
-    .filter(Boolean);
+// Shows each picked user/team as a pill; clicking a pill removes it from the selection.
+function renderAssignees(kind) {
+  const picked = assignees[kind];
+  const pills = [
+    ...picked.users.map((id) => ({
+      list: 'users', id, label: state.catalog.users.find((user) => user.id === id)?.name || id,
+    })),
+    ...picked.teams.map((id) => ({
+      list: 'teams', id, label: `${(state.catalog.teams || []).find((team) => team.id === id)?.name || id} (team)`,
+    })),
+  ];
+  find(assigneePills[kind]).replaceChildren(...pills.map((pill) => {
+    const element = button(`${pill.label} (remove)`, '', 'mention-chip');
+    element.setAttribute('aria-label', `Remove ${pill.label}`);
+    element.addEventListener('click', () => {
+      picked[pill.list] = picked[pill.list].filter((id) => id !== pill.id);
+      renderAssignees(kind);
+    });
+    return element;
+  }));
 }
 
-// Resets an "Assign to" field. Pass the task when editing; omit it when creating.
-function setupAssignee(input, task) {
-  input.value = task ? keepAssignmentLabel(task) : '';
-  input.setCustomValidity('');
+// Starts a dialog's selection: the task's current users and teams when editing, none when creating.
+function setupAssignees(kind, task) {
+  assignees[kind] = { users: [...(task?.assigneeIds || [])], teams: [...(task?.teamIds || [])] };
+  renderAssignees(kind);
 }
 
-// Turns a text input into a combobox. Focusing or clicking it (including its arrow) empties the
-// field so it works as a search box with the cursor in it, lists every option and highlights the
-// current value. Typing narrows the list; picking an option sets it, and leaving the field
-// without picking puts the previous value back.
-function attachCombobox(input, getOptions) {
+function assigneeValues(kind) {
+  return { assigneeIds: [...assignees[kind].users], teamIds: [...assignees[kind].teams] };
+}
+
+// Turns a text input into a search box that adds items. Focusing or clicking it (including its
+// arrow) lists every option, typing narrows the list, and picking one calls onPick and clears
+// the field, ready for the next search.
+function attachCombobox(input, getOptions, onPick) {
   const list = node('div', 'user-suggestions');
   list.id = `${input.id}-listbox`;
   list.setAttribute('role', 'listbox');
@@ -990,17 +1011,6 @@ function attachCombobox(input, getOptions) {
   input.after(list);
   let shown = [];
   let active = -1;
-  let editing = false; // the field is currently acting as a search box
-  let previous = ''; // the committed value, restored when nothing is picked
-  let silent = false; // ignore the input events dispatched below
-
-  // Sets the value and tells other listeners (validation, "Assign to me" sync) about it.
-  function setValue(value) {
-    input.value = value;
-    silent = true;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    silent = false;
-  }
 
   function hide() {
     list.hidden = true;
@@ -1010,18 +1020,9 @@ function attachCombobox(input, getOptions) {
   }
 
   function pick(value) {
-    setValue(value);
-    previous = value;
-    editing = false;
+    input.value = '';
     hide();
-  }
-
-  // Ends the search. An exactly typed option is kept; anything else restores the old value.
-  function close(cancel = false) {
-    if (editing && (cancel || !getOptions().includes(input.value))) setValue(previous);
-    previous = input.value;
-    editing = false;
-    hide();
+    onPick(value);
   }
 
   function highlight(index) {
@@ -1056,64 +1057,48 @@ function attachCombobox(input, getOptions) {
     input.setAttribute('aria-expanded', String(!list.hidden));
   }
 
-  // Starts a search: empty field, every option listed, the current value highlighted.
-  function open() {
-    editing = true;
-    previous = input.value;
-    input.value = '';
-    show();
-    highlight(shown.indexOf(previous));
-  }
-
-  input.addEventListener('focus', () => { if (!editing) open(); });
-  input.addEventListener('click', () => { if (!editing) open(); });
+  input.addEventListener('focus', () => show(input.value));
+  input.addEventListener('click', () => { if (list.hidden) show(input.value); });
   input.addEventListener('input', () => {
-    if (silent) return;
-    editing = true;
     show(input.value);
+    // Typing an option's exact text picks it.
+    if (shown.includes(input.value)) pick(input.value);
   });
-  input.addEventListener('blur', () => close());
+  input.addEventListener('blur', () => {
+    input.value = '';
+    hide();
+  });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      if (!editing) open();
+      if (list.hidden) show(input.value);
       if (!shown.length) return;
       highlight(event.key === 'ArrowDown'
         ? (active + 1) % shown.length
         : (active <= 0 ? shown.length : active) - 1);
-    } else if (event.key === 'Enter' && editing) {
-      // Choose the highlighted (or only) match; never submit the form from a half-typed search.
+    } else if (event.key === 'Enter' && (active >= 0 || input.value)) {
+      // Never submit the form from a half-typed search; pick the highlighted or only match.
       event.preventDefault();
       if (active >= 0) pick(shown[active]);
       else if (shown.length === 1) pick(shown[0]);
-    } else if (event.key === 'Escape' && editing) {
+    } else if (event.key === 'Escape' && (!list.hidden || input.value)) {
       // Cancel the search only, not the dialog around it.
       event.preventDefault();
       event.stopPropagation();
-      close(true);
+      input.value = '';
+      hide();
     }
   });
 }
 
-// The typed text must match a suggestion exactly (or the "keep" entry / empty when creating).
-// Returns the picked user or team; "keep" and empty text pick nothing.
-function resolveAssignee(input, task) {
-  if (input.value === (task ? keepAssignmentLabel(task) : '')) {
-    return { type: '', id: '', valid: true };
-  }
-  const choice = assigneeChoices(task).find((entry) => entry.label === input.value);
-  return choice ? { ...choice, valid: true } : { type: '', id: '', valid: false };
-}
-
-function validateAssignee(input, task) {
-  input.setCustomValidity(resolveAssignee(input, task).valid
-    ? '' : 'Select a Workfront user or team from the suggestions.');
-}
-
-// Splits an "Assign to" pick into the user and team ids the model expects.
-function assigneeValues(input, task) {
-  const { type, id } = resolveAssignee(input, task);
-  return { assigneeId: type === 'user' ? id : '', teamId: type === 'team' ? id : '' };
+// Wires a dialog's "Assign to" field: picking a user or team adds a pill.
+function setupAssigneeField(kind, input) {
+  attachCombobox(input, () => assigneeChoices(kind).map((choice) => choice.label), (label) => {
+    const choice = assigneeChoices(kind).find((entry) => entry.label === label);
+    if (!choice) return;
+    assignees[kind][choice.type === 'user' ? 'users' : 'teams'].push(choice.id);
+    renderAssignees(kind);
+  });
 }
 
 // Consider nx-dialog later; retain native dialogs until form and dismissal behavior is migrated.
@@ -1131,7 +1116,7 @@ function openCreate(projectId) {
   find('#task-project').replaceChildren(...state.catalog.projects.map((project) => new Option(project.name, project.id)));
   if (chosen && state.catalog.projects.some((project) => project.id === chosen)) find('#task-project').value = chosen;
   find('#task-page').value = state.context.url;
-  setupAssignee(find('#task-assignee'));
+  setupAssignees('create');
   updateCreatePermissions();
   find('#create-dialog').showModal();
   find('#task-name').focus();
@@ -1151,10 +1136,9 @@ async function createTask(event) {
   event.preventDefault();
   if (state.creating || state.createUncertain) return;
   validateTaskName(find('#create-form'));
-  validateAssignee(find('#task-assignee'));
   if (!find('#create-form').reportValidity()) return;
   const values = {
-    ...assigneeValues(find('#task-assignee')),
+    ...assigneeValues('create'),
     name: find('#task-name').value,
     projectId: find('#task-project').value,
     description: find('#task-brief').value,
@@ -1212,7 +1196,7 @@ function openEdit(task) {
   find('#edit-priority').value = task.priority;
   find('#edit-progress').value = task.percentComplete;
   find('#edit-due').value = dateInputValue(task.dueDate);
-  setupAssignee(find('#edit-assignee'), task);
+  setupAssignees('edit', task);
   find('#edit-error').hidden = true;
   findAll('#edit-form input, #edit-form select, #edit-form textarea, #edit-form button').forEach((control) => { control.disabled = false; });
   find('#edit-dialog').showModal();
@@ -1224,10 +1208,9 @@ async function saveTask(event) {
   const task = state.catalog.tasks.find((entry) => entry.id === state.editing);
   if (!task || !canEdit(task) || taskBusy(task)) return;
   validateTaskName(find('#edit-form'));
-  validateAssignee(find('#edit-assignee'), task);
   if (!find('#edit-form').reportValidity()) return;
   const values = {
-    ...assigneeValues(find('#edit-assignee'), task),
+    ...assigneeValues('edit'),
     name: find('#edit-name').value,
     description: find('#edit-description').value,
     statusCode: find('#edit-status').value,
@@ -1364,29 +1347,8 @@ find('#refresh').addEventListener('click', reload);
 find('#new-task').addEventListener('click', () => openCreate());
 setupFieldValidation(find('#create-form'));
 setupFieldValidation(find('#edit-form'));
-// Picking a user and "Assign to me" are alternatives: choosing one clears the other.
-// A team can be combined with "Assign to me", so picking one leaves the checkbox alone.
-find('#task-assignee').addEventListener('input', (event) => {
-  validateAssignee(event.target);
-  if (resolveAssignee(event.target).type === 'user') find('#task-assign-me').checked = false;
-});
-find('#task-assign-me').addEventListener('change', (event) => {
-  if (!event.target.checked) return;
-  const input = find('#task-assignee');
-  if (resolveAssignee(input).type !== 'user') return;
-  input.value = '';
-  validateAssignee(input);
-  setFieldError(input);
-});
-const editingTask = () => state.catalog.tasks.find((entry) => entry.id === state.editing);
-find('#edit-assignee').addEventListener('input', (event) => {
-  validateAssignee(event.target, editingTask());
-});
-attachCombobox(find('#task-assignee'), () => assigneeLabels());
-attachCombobox(find('#edit-assignee'), () => {
-  const task = editingTask();
-  return task ? assigneeLabels(task) : [];
-});
+setupAssigneeField('create', find('#task-assignee'));
+setupAssigneeField('edit', find('#edit-assignee'));
 find('#create-form').addEventListener('submit', createTask);
 find('#task-project').addEventListener('change', () => {
   if (!state.createUncertain) find('#create-error').hidden = true;

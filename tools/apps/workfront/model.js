@@ -87,14 +87,34 @@ export function taskUpdates(task, values) {
     validateDate(values.dueDate);
     updates.plannedCompletionDate = values.dueDate;
   }
-  // An empty assigneeId means "keep the current assignment".
-  if (values.assigneeId && values.assigneeId !== task.assignedToId) {
-    updates.assignedToID = values.assigneeId;
-  }
-  if (values.teamId && values.teamId !== task.teamId) {
-    updates.teamID = values.teamId;
+  // assigneeIds / teamIds are the complete selections (everyone who should be assigned).
+  if (values.assigneeIds !== undefined || values.teamIds !== undefined) {
+    const userIds = values.assigneeIds ?? task.assigneeIds ?? [];
+    const teamIds = values.teamIds ?? task.teamIds ?? [];
+    if (!sameIds(userIds, task.assigneeIds) || !sameIds(teamIds, task.teamIds)) {
+      updates.assignments = { userIds, teamIds };
+    }
   }
   return updates;
+}
+
+/** True when both lists hold the same ids, ignoring order and duplicates. */
+export function sameIds(first = [], second = []) {
+  const left = new Set(first);
+  const right = new Set(second);
+  return left.size === right.size && [...left].every((id) => right.has(id));
+}
+
+/**
+ * Workfront's assignment list for a task. Writing it replaces the task's whole list, so
+ * role-only assignments are passed through to keep them.
+ */
+export function assignmentEntries(userIds = [], teamIds = [], roleIds = []) {
+  return [
+    ...[...new Set(userIds)].map((assignedToID) => ({ assignedToID })),
+    ...[...new Set(teamIds)].map((teamID) => ({ teamID, isTeamAssignment: true })),
+    ...roleIds.map((roleID) => ({ roleID })),
+  ];
 }
 
 const UPDATE_FIELDS = {
@@ -104,14 +124,17 @@ const UPDATE_FIELDS = {
   priority: ['priority', 'priority'],
   percentComplete: ['percentComplete', 'progress'],
   plannedCompletionDate: ['dueDate', 'due date'],
-  assignedToID: ['assignedToId', 'assignee'],
-  teamID: ['teamId', 'team'],
+  assignments: ['assignments', 'assignees'],
 };
 
 /** Lists the fields about to be written that someone else changed since the task was loaded. */
 export function conflictingFields(loaded, latest, updates) {
   return Object.keys(updates).filter((key) => {
     const [field] = UPDATE_FIELDS[key];
+    if (field === 'assignments') {
+      return !sameIds(loaded.assigneeIds, latest.assigneeIds)
+        || !sameIds(loaded.teamIds, latest.teamIds);
+    }
     if (field === 'dueDate') return dateInputValue(loaded.dueDate) !== dateInputValue(latest.dueDate);
     return loaded[field] !== latest[field];
   }).map((key) => UPDATE_FIELDS[key][1]);
@@ -325,15 +348,15 @@ export function addPageLink(item, page) {
 }
 
 export function taskDraft({
-  name, projectId, description = '', dueDate = '', priority = 2, assignMe = false, assigneeId = '',
-  teamId = '',
+  name, projectId, description = '', dueDate = '', priority = 2, assignMe = false,
+  assigneeIds = [], teamIds = [],
 }, page) {
   if (!name?.trim()) throw new Error('Enter a task name.');
   if (!projectId) throw new Error('Select a project.');
   if (!pageKey(page) || !page.url) throw new Error('A current page is required to create a task.');
   validateDate(dueDate);
   validatePriority(priority);
-  if (assignMe && !assigneeId && !page.userId) throw new Error('The current Workfront user is required for self-assignment.');
+  if (assignMe && !page.userId) throw new Error('The current Workfront user is required for self-assignment.');
   const task = {
     type: 'task',
     name: name.trim(),
@@ -341,9 +364,9 @@ export function taskDraft({
     description: description.trim(),
     dueDate,
     priority,
-    // An explicitly chosen user wins over "Assign to me".
-    assigneeIds: [assigneeId || (assignMe && page.userId)].filter(Boolean),
-    teamId,
+    // "Assign to me" adds the current user to the chosen users and teams.
+    assigneeIds: [...new Set([...assigneeIds, assignMe && page.userId].filter(Boolean))],
+    teamIds: [...new Set(teamIds)],
     notes: [],
     pageUrl: '',
     siteIds: [],

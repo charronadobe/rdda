@@ -16,14 +16,14 @@
 /* global globalThis */
 import loadConfig from './config.js';
 import {
-  addPageLink, conflictingFields, isLinkedToPage, pageKey, parsePageUrl, taskCapabilities,
-  taskDraft, taskUpdates,
+  addPageLink, assignmentEntries, conflictingFields, isLinkedToPage, pageKey, parsePageUrl,
+  sameIds, taskCapabilities, taskDraft, taskUpdates,
 } from './model.js';
 
 const API_VERSION = 'v21.0';
 const COMMON_FIELDS = 'ID,referenceNumber,name,description,status,plannedCompletionDate,URL,notes:noteText,notes:owner:name,notes:entryDate';
 const PROJECT_FIELDS = `${COMMON_FIELDS},ownerID,projectUsers:userID`;
-const TASK_FIELDS = `${COMMON_FIELDS},projectID,assignedToID,teamID,assignments:assignedToID,assignments:roleID,priority,percentComplete,enteredByID,enteredBy:name,lastUpdateDate`;
+const TASK_FIELDS = `${COMMON_FIELDS},projectID,assignedToID,teamID,assignments:assignedToID,assignments:teamID,assignments:roleID,priority,percentComplete,enteredByID,enteredBy:name,lastUpdateDate`;
 const USER_FIELDS = 'ID,name,emailAddr,isActive,roleID,userRoles:roleID';
 const CURRENT_USER_FIELDS = `${USER_FIELDS},licenseType,accessLevel:accessLevelPermissions:*`;
 const PAGE_SIZE = 100;
@@ -67,8 +67,10 @@ function normalize(raw, type, origin) {
     ].filter(Boolean))],
     // The task's primary assignee (the user the "Assign to" field changes).
     assignedToId: raw.assignedToID || '',
-    // A team assigned to the task; a team cannot be its primary assignee.
-    teamId: raw.teamID || '',
+    // Teams assigned to the task (a team cannot be its primary assignee).
+    teamIds: [...new Set([
+      raw.teamID, ...(raw.assignments || []).map((entry) => entry.teamID),
+    ].filter(Boolean))],
     assigneeIds: [...new Set([
       raw.assignedToID, ...(raw.assignments || []).map((entry) => entry.assignedToID),
     ].filter(Boolean))],
@@ -256,14 +258,23 @@ export function createWorkfrontClient({
     async updateTask(task, values) {
       const updates = taskUpdates(task, values);
       if (!Object.keys(updates).length) return task;
-      const conflicts = conflictingFields(task, await readTask(task.id), updates);
+      const latest = await readTask(task.id);
+      const conflicts = conflictingFields(task, latest, updates);
       if (conflicts.length) {
         throw new WorkfrontError(`Someone else changed the ${conflicts.join(', ')} of "${task.name}" in Workfront. Your changes were not saved. Refresh to load the latest values, then edit again.`);
       }
-      const saved = await writeTask(task.id, updates);
-      if ((updates.assignedToID && saved.assignedToId !== updates.assignedToID)
-        || (updates.teamID && saved.teamId !== updates.teamID)) {
-        throw new WorkfrontError('Workfront did not confirm the new assignee. Refresh and check Workfront before trying again.', { uncertain: true });
+      const { assignments, ...fields } = updates;
+      // Writing assignments replaces the task's whole list, so everything is sent in one
+      // "updates" document and role-only assignments are carried over from the latest read.
+      const saved = await writeTask(task.id, assignments ? {
+        updates: JSON.stringify({
+          ...fields,
+          assignments: assignmentEntries(assignments.userIds, assignments.teamIds, latest.roleIds),
+        }),
+      } : fields);
+      if (assignments && !(sameIds(saved.assigneeIds, assignments.userIds)
+        && sameIds(saved.teamIds, assignments.teamIds))) {
+        throw new WorkfrontError('Workfront did not confirm the new assignees. Refresh and check Workfront before trying again.', { uncertain: true });
       }
       return saved;
     },
@@ -290,15 +301,26 @@ export function createWorkfrontClient({
     },
     async createTask(values, page) {
       const draft = taskDraft(values, page);
-      const raw = await request('task', {
+      const fields = {
         name: draft.name,
         projectID: draft.projectId,
         description: draft.description,
         URL: draft.pageUrl,
         priority: draft.priority,
         ...(draft.dueDate ? { plannedCompletionDate: draft.dueDate } : {}),
-        ...(draft.assigneeIds.length ? { assignedToID: draft.assigneeIds[0] } : {}),
-        ...(draft.teamId ? { teamID: draft.teamId } : {}),
+      };
+      const several = draft.assigneeIds.length > 1 || draft.teamIds.length > 1;
+      const raw = await request('task', {
+        // One user and/or one team use the plain fields; more are sent as an assignment list.
+        ...(several ? {
+          updates: JSON.stringify({
+            ...fields, assignments: assignmentEntries(draft.assigneeIds, draft.teamIds),
+          }),
+        } : {
+          ...fields,
+          ...(draft.assigneeIds.length ? { assignedToID: draft.assigneeIds[0] } : {}),
+          ...(draft.teamIds.length ? { teamID: draft.teamIds[0] } : {}),
+        }),
         fields: TASK_FIELDS,
       }, 'POST');
       try {
