@@ -1101,6 +1101,13 @@ function attachCombobox(input, getOptions, onPick) {
     input.value = '';
     hide();
   });
+  // Clicking anywhere outside the field and its list dismisses the list, like Esc. Blur alone is
+  // not enough: a click on an empty part of the dialog does not always move focus out of the field.
+  document.addEventListener('pointerdown', (event) => {
+    if (list.hidden || input.parentElement.contains(event.target)) return;
+    input.value = '';
+    hide();
+  }, true);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
