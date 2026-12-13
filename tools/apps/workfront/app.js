@@ -338,7 +338,7 @@ function itemId(item) {
   return `item-${item.type}-${encodeURIComponent(item.id)}`;
 }
 
-// Every assignee on its own line: users get an avatar and first name, teams just their name.
+// Every assignee on its own line: users get an avatar and full name, teams just their name.
 function itemOwners(item) {
   const owners = node('span', 'item-owners');
   const ownerIds = item.type === 'task' ? item.assigneeIds || [] : [item.ownerId];
@@ -352,7 +352,7 @@ function itemOwners(item) {
     line.append(node('span', 'item-owner-name', name));
     owners.append(line);
   };
-  users.forEach((user) => addOwner(user.name.split(' ')[0], user.name, user));
+  users.forEach((user) => addOwner(user.name, user.name, user));
   teams.forEach((team) => addOwner(team.name, `${team.name} (team)`));
   if (!users.length && !teams.length) addOwner('Unassigned', 'Unassigned');
   return owners;
