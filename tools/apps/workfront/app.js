@@ -152,6 +152,33 @@ function avatar(user, size = 'small') {
   return element;
 }
 
+// Workfront's round orange "team" icon (two people), the same size as a small user avatar.
+function teamIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'team-icon');
+  svg.setAttribute('viewBox', '0 0 26 26');
+  svg.setAttribute('aria-hidden', 'true');
+  const disc = document.createElementNS(ns, 'circle');
+  disc.setAttribute('class', 'team-icon-disc');
+  disc.setAttribute('cx', '13');
+  disc.setAttribute('cy', '13');
+  disc.setAttribute('r', '13');
+  const draw = (className, d) => {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('class', className);
+    path.setAttribute('d', d);
+    return path;
+  };
+  const back = 'M12.1 9a2.6 2.6 0 1 0-5.2 0a2.6 2.6 0 0 0 5.2 0zM4.8 18.6c0-2.6 2-4.3 4.7-4.3';
+  const front = 'M18.5 10.2a3 3 0 1 0-6 0a3 3 0 0 0 6 0z'
+    + 'M9.8 20.4c0-3 2.5-4.6 5.7-4.6s5.7 1.6 5.7 4.6';
+  // The orange "cut" stroke keeps the front person clear of the one behind.
+  svg.append(disc, draw('team-icon-people', back),
+    draw('team-icon-cut', front), draw('team-icon-people', front));
+  return svg;
+}
+
 function dateLabel(value, year = false) {
   if (!value) return 'No due date';
   const date = parseWorkfrontDate(value);
@@ -345,15 +372,16 @@ function itemOwners(item) {
   const users = ownerIds
     .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
   const teams = item.type === 'task' ? teamsFor(item) : [];
-  const addOwner = (name, title, user) => {
+  const addOwner = (name, title, user, isTeam = false) => {
     const line = node('span', 'item-owner');
     line.title = title;
     if (user) line.append(avatar(user));
+    if (isTeam) line.append(teamIcon());
     line.append(node('span', 'item-owner-name', name));
     owners.append(line);
   };
   users.forEach((user) => addOwner(user.name, user.name, user));
-  teams.forEach((team) => addOwner(team.name, `${team.name} (team)`));
+  teams.forEach((team) => addOwner(team.name, `${team.name} (team)`, null, true));
   if (!users.length && !teams.length) addOwner('Unassigned', 'Unassigned');
   return owners;
 }

@@ -227,6 +227,31 @@
     font-size: var(--s2-component-xs-regular-font-size);
   }
 
+  .team-icon {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 auto;
+  }
+
+  .team-icon-disc {
+    fill: #d9531e;
+  }
+
+  .team-icon-cut {
+    fill: #d9531e;
+    stroke: #d9531e;
+    stroke-width: 3.8;
+    stroke-linejoin: round;
+  }
+
+  .team-icon-people {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .avatar-large {
     width: 31px;
     height: 31px;
