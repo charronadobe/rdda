@@ -338,6 +338,26 @@ function itemId(item) {
   return `item-${item.type}-${encodeURIComponent(item.id)}`;
 }
 
+// Every assignee on its own line: users get an avatar and first name, teams just their name.
+function itemOwners(item) {
+  const owners = node('span', 'item-owners');
+  const ownerIds = item.type === 'task' ? item.assigneeIds || [] : [item.ownerId];
+  const users = ownerIds
+    .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
+  const teams = item.type === 'task' ? teamsFor(item) : [];
+  const addOwner = (name, title, user) => {
+    const line = node('span', 'item-owner');
+    line.title = title;
+    if (user) line.append(avatar(user));
+    line.append(node('span', 'item-owner-name', name));
+    owners.append(line);
+  };
+  users.forEach((user) => addOwner(user.name.split(' ')[0], user.name, user));
+  teams.forEach((team) => addOwner(team.name, `${team.name} (team)`));
+  if (!users.length && !teams.length) addOwner('Unassigned', 'Unassigned');
+  return owners;
+}
+
 function itemAccordion(item) {
   const container = node('article', 'item-accordion');
   const heading = node('h2');
@@ -365,29 +385,10 @@ function itemAccordion(item) {
     health.append(progress, node('span', '', `${item.percentComplete}%`));
     summary.append(health);
   }
-  const owner = node('span', 'item-owner');
-  const ownerIds = item.type === 'task' ? item.assigneeIds || [] : [item.ownerId];
-  const users = ownerIds
-    .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
-  const teams = item.type === 'task' ? teamsFor(item) : [];
-  const everyone = [...users.map((user) => user.name), ...teams.map((team) => `${team.name} (team)`)];
-  if (users.length) {
-    const firstName = users[0].name.split(' ')[0];
-    const ownerName = users.length > 1 ? `${firstName} +${users.length - 1}` : firstName;
-    owner.append(avatar(users[0]), node('span', 'item-owner-name', ownerName));
-    owner.title = everyone.join(', ');
-  } else if (teams.length) {
-    const ownerName = teams.length > 1 ? `${teams[0].name} +${teams.length - 1}` : teams[0].name;
-    owner.append(node('span', 'item-owner-name', ownerName));
-    owner.title = everyone.join(', ');
-  } else {
-    owner.append(node('span', 'item-owner-name', 'Unassigned'));
-    owner.title = 'Unassigned';
-  }
   const due = node('span', 'item-due', `${item.type === 'task' && isOverdue(item) ? 'Overdue: ' : ''}${dateLabel(item.dueDate)}`);
   due.classList.toggle('is-overdue', item.type === 'task' && isOverdue(item));
   const meta = node('span', 'item-metadata');
-  meta.append(owner, due);
+  meta.append(itemOwners(item), due);
   row.append(summary, meta, icon('chevron-right', 'row-chevron'));
   row.addEventListener('click', () => chooseItem(item));
   heading.append(row);

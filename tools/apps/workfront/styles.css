@@ -616,10 +616,23 @@
     display: flex;
     flex-wrap: wrap;
     grid-column: 1;
-    align-items: center;
+    /* The status lines up with the first assignee's text, however many assignees are listed. */
+    align-items: baseline;
     justify-content: space-between;
     gap: 6px 12px;
     min-width: 0;
+  }
+
+  .item-owners {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .item-owners > .item-owner {
+    max-width: 100%;
   }
 
   .item-owner {
