@@ -474,6 +474,22 @@ function renderResults(filtered) {
   }
 }
 
+// The detail view's assignees. Each avatar and its name are wrapped together so the row can
+// only wrap between people, never between an avatar and its own name.
+function assignedToContent(item) {
+  const entry = (...parts) => {
+    const element = node('span', 'assignee-entry');
+    element.append(...parts);
+    return element;
+  };
+  const users = (item.assigneeIds || [])
+    .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
+  return [
+    ...users.map((user) => entry(avatar(user), node('span', '', user.name))),
+    ...teamsFor(item).map((team) => entry(node('span', '', `${team.name} (team)`))),
+  ];
+}
+
 function metadata(label, content) {
   const element = node('div');
   const value = node('div', 'metadata-value');
@@ -684,10 +700,7 @@ function itemDetail(item) {
   }
   const info = node('div', 'detail-metadata');
   if (item.type === 'task') {
-    const owners = (item.assigneeIds || [])
-      .map((id) => state.catalog.users.find((user) => user.id === id)).filter(Boolean);
-    const content = owners.flatMap((owner) => [avatar(owner), node('span', '', owner.name)]);
-    teamsFor(item).forEach((team) => content.push(node('span', '', `${team.name} (team)`)));
+    const content = assignedToContent(item);
     info.append(metadata('Assigned to', content.length ? content : 'Unassigned'));
   } else {
     const total = state.catalog.tasks.filter((task) => task.projectId === item.id).length;

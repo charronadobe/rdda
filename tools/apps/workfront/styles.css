@@ -889,6 +889,18 @@
     overflow-wrap: anywhere;
   }
 
+  /* An avatar and its name stay on one line; the row wraps between people instead. */
+  .assignee-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+  }
+
+  .metadata-value:has(> .assignee-entry) {
+    gap: 4px 12px;
+  }
+
   .metadata-value .icon {
     width: 13px;
     height: 13px;
