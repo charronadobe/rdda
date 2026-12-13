@@ -228,8 +228,10 @@
   }
 
   .team-icon {
-    width: 26px;
-    height: 26px;
+    width: 23px;
+    height: 23px;
+    /* Keeps team names lined up with user names (avatars are 26px wide). */
+    margin: 0 1.5px;
     flex: 0 0 auto;
   }
 
