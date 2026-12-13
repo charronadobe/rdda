@@ -106,15 +106,21 @@ export function sameIds(first = [], second = []) {
 }
 
 /**
- * Workfront's assignment list for a task. Writing it replaces the task's whole list, so
- * role-only assignments are passed through to keep them.
+ * The Workfront fields that set a task's assignees. Writing the assignment list replaces the
+ * whole list, so role-only assignments are passed through to keep them. A task's first team
+ * lives in its own teamID field, which the list does not touch, so it is written (or cleared
+ * with null) explicitly; only teams beyond the first go into the list.
  */
-export function assignmentEntries(userIds = [], teamIds = [], roleIds = []) {
-  return [
-    ...[...new Set(userIds)].map((assignedToID) => ({ assignedToID })),
-    ...[...new Set(teamIds)].map((teamID) => ({ teamID, isTeamAssignment: true })),
-    ...roleIds.map((roleID) => ({ roleID })),
-  ];
+export function assignmentUpdates(userIds = [], teamIds = [], roleIds = []) {
+  const teams = [...new Set(teamIds)];
+  return {
+    teamID: teams[0] ?? null,
+    assignments: [
+      ...[...new Set(userIds)].map((assignedToID) => ({ assignedToID })),
+      ...teams.slice(1).map((teamID) => ({ teamID, isTeamAssignment: true })),
+      ...roleIds.map((roleID) => ({ roleID })),
+    ],
+  };
 }
 
 const UPDATE_FIELDS = {

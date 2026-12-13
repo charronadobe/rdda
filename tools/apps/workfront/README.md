@@ -118,7 +118,10 @@ teams. When editing, the pills start as the task's current assignees and nothing
 is written until **Save changes**: the final set of pills is then saved as the
 task's assignment list, and Workfront is asked to confirm it. Saving replaces the
 whole list in Workfront, so role-only assignments are carried over but per-person
-assignment percentages are reset. A reassignment is also rechecked against
+assignment percentages are reset. A task's first team is stored in its separate
+team field (cleared when you remove it); any further teams go in the list. If
+Workfront still lists different assignees afterwards, the error says how many
+users and teams it returned, and the details are logged to the browser console. A reassignment is also rechecked against
 Workfront like any other edited field, so it is not saved if someone else changed
 the assignees in the meantime. Teams are optional; the list omits them if they
 cannot be loaded. On **New task**, **Assign to me** simply adds you to the pills.

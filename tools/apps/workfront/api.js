@@ -16,7 +16,7 @@
 /* global globalThis */
 import loadConfig from './config.js';
 import {
-  addPageLink, assignmentEntries, conflictingFields, isLinkedToPage, pageKey, parsePageUrl,
+  addPageLink, assignmentUpdates, conflictingFields, isLinkedToPage, pageKey, parsePageUrl,
   sameIds, taskCapabilities, taskDraft, taskUpdates,
 } from './model.js';
 
@@ -269,12 +269,17 @@ export function createWorkfrontClient({
       const saved = await writeTask(task.id, assignments ? {
         updates: JSON.stringify({
           ...fields,
-          assignments: assignmentEntries(assignments.userIds, assignments.teamIds, latest.roleIds),
+          ...assignmentUpdates(assignments.userIds, assignments.teamIds, latest.roleIds),
         }),
       } : fields);
       if (assignments && !(sameIds(saved.assigneeIds, assignments.userIds)
         && sameIds(saved.teamIds, assignments.teamIds))) {
-        throw new WorkfrontError('Workfront did not confirm the new assignees. Refresh and check Workfront before trying again.', { uncertain: true });
+        // eslint-disable-next-line no-console
+        console.error('[workfront] Assignment write not confirmed', {
+          requested: assignments,
+          saved: { userIds: saved.assigneeIds, teamIds: saved.teamIds },
+        });
+        throw new WorkfrontError(`Workfront did not confirm the new assignees (it still lists ${saved.assigneeIds.length} user(s) and ${saved.teamIds.length} team(s)). Refresh and check Workfront before trying again.`, { uncertain: true });
       }
       return saved;
     },
@@ -314,7 +319,7 @@ export function createWorkfrontClient({
         // One user and/or one team use the plain fields; more are sent as an assignment list.
         ...(several ? {
           updates: JSON.stringify({
-            ...fields, assignments: assignmentEntries(draft.assigneeIds, draft.teamIds),
+            ...fields, ...assignmentUpdates(draft.assigneeIds, draft.teamIds),
           }),
         } : {
           ...fields,
