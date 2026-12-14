@@ -651,13 +651,13 @@ function tagPicker(task, textarea) {
 
 function noteForm(task) {
   const form = node('form', 'note-form');
-  const label = node('label', 'field nx-form-field', 'New update');
+  const label = node('label', 'field nx-form-field', 'New Comment');
   const input = node('textarea', 'nx-input');
   input.rows = 3;
   input.required = true;
   input.value = state.noteDrafts.get(task.id) || '';
   input.addEventListener('input', () => state.noteDrafts.set(task.id, input.value));
-  const submit = button('Post update', 'message-square');
+  const submit = button('Post comment', 'message-square');
   submit.type = 'submit';
   input.disabled = taskBusy(task);
   submit.disabled = taskBusy(task);
@@ -680,7 +680,7 @@ function noteForm(task) {
       task.notes.unshift(note);
       state.noteDrafts.delete(task.id);
       state.mentionDrafts.delete(task.id);
-      notifyWrite('Update posted to Workfront.', 'Update posted');
+      notifyWrite('Comment posted to Workfront.', 'Comment posted');
     } catch (error) {
       writeError(error, task, true);
       notify(error.message, true);
@@ -812,11 +812,11 @@ function itemDetail(item) {
   const notes = node('section', 'detail-section detail-notes');
   const notesHeading = node('div', 'detail-section-heading');
   const entries = (item.notes || []).filter((note) => note.text?.trim());
-  notesHeading.append(icon('message-square'), node('h3', '', 'Notes'), node('span', 'count-badge', String(entries.length)));
+  notesHeading.append(icon('message-square'), node('h3', '', 'Comments'), node('span', 'count-badge', String(entries.length)));
   notes.append(notesHeading);
   if (item.type === 'task' && state.catalog.capabilities?.canComment !== false
     && !state.commentBlocked.has(item.id)) notes.append(noteForm(item));
-  if (!entries.length) notes.append(node('p', 'state-text', 'No notes yet.'));
+  if (!entries.length) notes.append(node('p', 'state-text', 'No comments yet'));
   entries.forEach((entry) => {
     const note = node('div', 'note');
     const heading = node('div', 'note-heading');
