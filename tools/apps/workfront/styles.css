@@ -745,8 +745,8 @@
     cursor: not-allowed;
   }
 
-  /* Assignee pills: small grey capsules sized to their content, with an x-in-a-circle remove icon. */
-  .assignee-pills .assignee-pill {
+  /* Assignee and tag pills: small grey capsules sized to their content, with an x-in-a-circle remove icon. */
+  .assignee-pill {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -758,7 +758,7 @@
     border-radius: 999px;
   }
 
-  .assignee-pills .assignee-pill:focus-visible {
+  .assignee-pill:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
@@ -785,7 +785,7 @@
     stroke-linecap: round;
   }
 
-  .assignee-pills .assignee-pill:hover:not(:disabled) .pill-remove-icon circle {
+  .assignee-pill:hover:not(:disabled) .pill-remove-icon circle {
     fill: #5f5f5f;
   }
 

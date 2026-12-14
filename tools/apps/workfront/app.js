@@ -625,7 +625,9 @@ function tagPicker(task, textarea) {
       return option;
     }));
     chips.replaceChildren(...current.map((user) => {
-      const chip = button(`${user.name || user.id} (remove tag)`, '', 'mention-chip');
+      const chip = node('button', 'mention-chip assignee-pill');
+      chip.type = 'button';
+      chip.append(node('span', 'assignee-pill-name', user.name || user.id), removeIcon());
       chip.setAttribute('aria-label', `Remove tag for ${user.name || user.id}`);
       chip.disabled = taskBusy(task);
       chip.addEventListener('click', () => {
