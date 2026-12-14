@@ -631,10 +631,21 @@ function tagPicker(task, textarea) {
       chip.addEventListener('click', () => {
         state.mentionDrafts.set(task.id, current.filter((item) => item.id !== user.id)
           .map((item) => item.id));
+        removeMention(user);
         refresh();
       });
       return chip;
     }));
+  }
+
+  // Takes the user's @name (and the space after it) out of the comment text.
+  function removeMention(user) {
+    const escaped = mentionText(user).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`${escaped}(?![\\p{L}\\p{N}])[ ]?`, 'gu');
+    const text = textarea.value.replace(pattern, '');
+    if (text === textarea.value) return;
+    textarea.value = text;
+    textarea.dispatchEvent(new Event('input'));
   }
 
   function addMention(user) {
