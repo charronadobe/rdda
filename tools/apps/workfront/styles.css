@@ -715,40 +715,8 @@
   }
 
   /* Anchors the "@" user list to the comment field, where the caret is. */
-  /* Comment text field: the textarea is transparent over a layer that shades tagged @names. */
-  .mention-editor {
+  .mention-host {
     position: relative;
-  }
-
-  .mention-editor textarea {
-    position: relative;
-    z-index: 1;
-    overflow: hidden;
-    resize: none;
-    background: transparent;
-  }
-
-  .mention-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    color: transparent;
-    white-space: pre-wrap;
-    overflow-wrap: break-word;
-    pointer-events: none;
-  }
-
-  /* No horizontal padding, so the shaded text lines up exactly with the textarea's text. */
-  .mention-mark {
-    color: transparent;
-    background: var(--mention-grey, var(--s2-gray-100));
-    border-radius: 3px;
-  }
-
-  .mention-mark.is-active {
-    background: color-mix(in srgb, var(--mention-grey, var(--s2-gray-100)), #000 16%);
   }
 
   .mention-popup {
