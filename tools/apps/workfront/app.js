@@ -65,7 +65,7 @@ const scopeNames = {
   me: 'Assigned to me',
   user: 'Selected user',
   requested: 'Requested by me',
-  completed: 'Completed (14 days)',
+  completed: 'Completed last 14 days',
   title: 'Selected title',
   project: 'Selected project',
 };
@@ -354,9 +354,23 @@ function renderSearch() {
   }
 }
 
+// How many tasks each context button would show, under the current search and project filter.
+function scopeTaskCount(scope) {
+  const { catalog, context, search } = state;
+  return filterCatalog(catalog, {
+    ...context, titleTarget: state.titleTarget, projectId: state.projectFilter,
+  }, scope, state.userFilter, search, state.projectFilter).tasks.length;
+}
+
 function renderControls(filtered) {
   findAll('input[name="context"]').forEach((input) => {
     input.checked = input.value === state.scope;
+    const caption = input.nextElementSibling;
+    if (caption) {
+      caption.textContent = state.loading || state.error
+        ? scopeNames[input.value]
+        : `${scopeNames[input.value]} (${scopeTaskCount(input.value)})`;
+    }
     input.disabled = state.loading || (input.value === 'page' && !pageKey(state.context))
       || (input.value === 'site' && !state.context.siteId)
       || (['me', 'requested', 'completed'].includes(input.value) && !state.catalog.userId);

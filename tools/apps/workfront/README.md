@@ -59,7 +59,7 @@ connection status. Refresh is hidden while connecting. Page context still comes
 from EW for filtering, linking, and creating tasks, without repeating it in a header.
 
 Visible filter pills are ordered **All**, **This site**, **This page**,
-**Assigned to me**, **Requested by me**, and **Completed (14 days)**.
+**Assigned to me**, **Requested by me**, and **Completed last 14 days**.
 On initial load and every refresh, **This page** is selected if it contains
 tasks or projects; otherwise **This site** is selected if it contains tasks,
 falling back to **All**. Refresh clears search and user, title, and project
@@ -93,7 +93,7 @@ chip restores the previous context when still in the project-only view.
 
 Task rows show status, progress, high/urgent priority, and overdue dates.
 Dates are displayed and edited in UTC, including Workfront's non-ISO timestamps.
-**Requested by me** shows tasks you created. **Completed (14 days)** shows
+**Requested by me** shows tasks you created. **Completed last 14 days** shows
 completed tasks assigned to you (including your job roles) updated since midnight
 UTC 14 days ago; this is an update-date window, not a completion-date audit.
 Both filters also show projects containing matching tasks.
