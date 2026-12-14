@@ -154,6 +154,10 @@ detects most concurrent changes but cannot rule them out.
   points elsewhere. After writing, it rereads the URL again; if another user's
   overlapping link replaced it, you get an error instead of a success message,
   and further writes to that task are blocked until refresh.
+- **Task statuses** in the Edit task dialog come from Workfront (`CSTEM/taskGroupStatuses`
+  for each project's group, with `CSTEM/search?enumClass=STATUS_TASK` as a fallback), so custom
+  statuses appear. A custom status that equates with Complete counts as complete. If the lookup
+  fails, only New, In progress and Complete are offered.
 - **Unlinking** clears the task's URL field, only while the task still points at this
   page, then rereads it to confirm; if Workfront still shows a URL you get an error.
 

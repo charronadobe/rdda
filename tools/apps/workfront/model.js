@@ -16,6 +16,21 @@
 const AEM_HOST = /^[a-z0-9-]+--([a-z0-9-]+)--([a-z0-9-]+)\.aem\.(?:page|live)$/i;
 
 export const TASK_STATUSES = { NEW: 'Not started', INP: 'In progress', CPL: 'Complete' };
+// A status counts as complete when it is, or is mapped to, Workfront's Complete (CPL).
+export function isCompleteTask(task) {
+  return (task.statusEquates || task.statusCode) === 'CPL';
+}
+
+// The statuses a task can be set to: its project group's list, else every known status.
+export function statusOptionsFor(task, catalog) {
+  const statuses = catalog?.statuses;
+  const groupId = catalog?.projectGroups?.[task.projectId];
+  const list = (groupId && statuses?.byGroup?.[groupId]) || statuses?.all;
+  if (list?.length) return list;
+  return Object.entries(TASK_STATUSES)
+    .map(([value, label]) => ({ value, label, equatesWith: value }));
+}
+
 export const PRIORITIES = ['None', 'Low', 'Normal', 'High', 'Urgent'];
 
 export function parseWorkfrontDate(value) {
@@ -33,7 +48,7 @@ export function dateInputValue(value) {
 
 export function isOverdue(task, now = new Date()) {
   const due = parseWorkfrontDate(task.dueDate);
-  return task.statusCode !== 'CPL' && Boolean(due && due < now);
+  return !isCompleteTask(task) && Boolean(due && due < now);
 }
 
 export function taskCapabilities(user) {
@@ -69,7 +84,7 @@ export function taskUpdates(task, values) {
     updates.description = values.description;
   }
   if (values.statusCode !== undefined && values.statusCode !== task.statusCode) {
-    if (!TASK_STATUSES[values.statusCode]) throw new Error('Select a supported task status.');
+    if (!values.statusCode) throw new Error('Select a task status.');
     updates.status = values.statusCode;
   }
   if (values.priority !== undefined && values.priority !== task.priority) {
@@ -244,7 +259,7 @@ export function matchReason(item, scope, context, catalog, selectedUserId) {
       const cutoff = new Date(now);
       cutoff.setUTCDate(cutoff.getUTCDate() - 14);
       cutoff.setUTCHours(0, 0, 0, 0);
-      return task.statusCode === 'CPL' && isAssignedTo(task, context.userId, catalog)
+      return isCompleteTask(task) && isAssignedTo(task, context.userId, catalog)
         && updated && updated >= cutoff && updated <= now;
     };
     if (item.type === 'task' ? matches(item) : children.some(matches)) {

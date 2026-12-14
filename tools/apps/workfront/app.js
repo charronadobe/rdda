@@ -19,7 +19,7 @@ import { connectToHost, putBriefInChat } from './host.js';
 import {
   dateInputValue, defaultScope, filterCatalog, formatBrief, isLinkedToPage, isOverdue, pageKey,
   parseWorkfrontDate, PRIORITIES, removeProjectFilter, searchTitles, searchUsers,
-  TASK_STATUSES, taskUpdates,
+  isCompleteTask, statusOptionsFor, taskUpdates,
 } from './model.js';
 
 const find = (selector) => document.querySelector(selector);
@@ -721,7 +721,7 @@ function itemDetail(item) {
   }
   if (item.status) {
     const status = node('div', 'detail-status');
-    status.classList.toggle('is-complete', item.status === 'Complete');
+    status.classList.toggle('is-complete', isCompleteTask(item));
     status.classList.toggle('is-not-started', item.status === 'Not started' || item.status === 'Planning');
     status.append(node('span', 'status-dot'), document.createTextNode(item.status));
     inner.append(status);
@@ -754,7 +754,7 @@ function itemDetail(item) {
       edit.disabled = taskBusy(item);
       edit.addEventListener('click', () => openEdit(item));
       actions.append(edit);
-      if (item.statusCode !== 'CPL') {
+      if (!isCompleteTask(item)) {
         const complete = button('Mark complete', 'check');
         complete.disabled = taskBusy(item);
         complete.addEventListener('click', () => completeTask(item));
@@ -1273,9 +1273,10 @@ function openEdit(task) {
   resetFieldErrors(find('#edit-form'));
   find('#edit-name').value = task.name;
   find('#edit-description').value = task.description;
-  find('#edit-status').replaceChildren(...Object.entries(TASK_STATUSES)
-    .map(([value, label]) => new Option(label, value)));
-  if (!TASK_STATUSES[task.statusCode]) {
+  const statusOptions = statusOptionsFor(task, state.catalog);
+  find('#edit-status').replaceChildren(...statusOptions
+    .map((entry) => new Option(entry.label, entry.value)));
+  if (!statusOptions.some((entry) => entry.value === task.statusCode)) {
     find('#edit-status').append(new Option(task.status || task.statusCode, task.statusCode));
   }
   find('#edit-status').value = task.statusCode;

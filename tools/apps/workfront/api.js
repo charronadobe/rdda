@@ -119,6 +119,8 @@ export function createWorkfrontClient({
   }
   const base = `${apiBase}/attask/api/${API_VERSION}`;
   const pendingLinks = new Map();
+  let knownStatuses = { byGroup: {}, all: [] };
+  let knownGroups = {};
 
   async function request(resource, parameters = {}, method = 'GET') {
     const controller = new AbortController();
@@ -180,7 +182,7 @@ export function createWorkfrontClient({
 
   async function readTask(taskId) {
     const raw = await request(`task/${encodeURIComponent(taskId)}`, { fields: TASK_FIELDS });
-    return normalize(raw, 'task', origin);
+    return labelled(normalize(raw, 'task', origin));
   }
 
   // Workfront has no conditional writes, so these checks narrow, but cannot close, the race window.
@@ -201,24 +203,68 @@ export function createWorkfrontClient({
       ...updates, fields: TASK_FIELDS,
     }, 'PUT');
     try {
-      return normalize(raw, 'task', origin);
+      return labelled(normalize(raw, 'task', origin));
     } catch {
       throw new WorkfrontError('The task may have changed, but its response was incomplete. Refresh and check Workfront before trying again.', { uncertain: true });
     }
+  }
+
+  // Task statuses (with custom ones) per group; any failure just falls back to the defaults.
+  async function loadStatuses(projectGroups) {
+    const groupIds = [...new Set(projectGroups.map((entry) => entry.groupID).filter(Boolean))];
+    const lists = await Promise.all(groupIds.slice(0, 25).map(async (groupID) => {
+      try {
+        const data = await request('CSTEM/taskGroupStatuses', { groupID });
+        return [groupID, Array.isArray(data) ? data : []];
+      } catch {
+        return [groupID, []];
+      }
+    }));
+    const clean = (entries) => entries
+      .filter((entry) => entry.value && entry.label)
+      .map((entry) => ({
+        value: entry.value, label: entry.label, equatesWith: entry.equatesWith || entry.value,
+      }));
+    const byGroup = Object.fromEntries(lists.map(([id, entries]) => [id, clean(entries)])
+      .filter(([, entries]) => entries.length));
+    const unique = (entries) => [...new Map(entries.map((entry) => [entry.value, entry])).values()];
+    let all = unique(Object.values(byGroup).flat());
+    if (!all.length) {
+      // No group lists: use the account-wide task statuses.
+      const legacy = await request('CSTEM/search', {
+        enumClass: 'STATUS_TASK', fields: 'label,value,equatesWith,groupID', $$LIMIT: 200,
+      }).catch(() => []);
+      all = unique(clean(Array.isArray(legacy) ? legacy : []));
+    }
+    return { byGroup, all };
+  }
+
+  function labelled(task) {
+    const list = knownStatuses.byGroup[knownGroups[task.projectId]] || knownStatuses.all;
+    const match = list.find((entry) => entry.value === task.statusCode);
+    if (!match) return task;
+    return { ...task, status: match.label, statusEquates: match.equatesWith };
   }
 
   return {
     mode: 'live',
     origin,
     async load() {
-      const [currentUsers, projects, tasks, users, teams] = await Promise.all([
+      const [currentUsers, projects, tasks, users, teams, projectGroups] = await Promise.all([
         request('user/search', { ID: '$$USER.ID', fields: CURRENT_USER_FIELDS }),
         readAll('project', PROJECT_FIELDS),
         readAll('task', TASK_FIELDS),
         readAll('user', USER_FIELDS),
         // Teams only add choices to the "Assign to" field, so they must never block loading.
         readAll('team', 'ID,name').catch(() => []),
+        // Statuses are defined per group, so find each project's group (never blocks loading).
+        readAll('project', 'ID,groupID').catch(() => []),
       ]);
+      const statuses = await loadStatuses(projectGroups);
+      const groupByProject = Object.fromEntries(projectGroups
+        .filter((entry) => entry.ID && entry.groupID).map((entry) => [entry.ID, entry.groupID]));
+      knownStatuses = statuses;
+      knownGroups = groupByProject;
       const currentUser = Array.isArray(currentUsers) ? currentUsers[0] : null;
       if (!currentUser?.ID) throw new WorkfrontError('Workfront did not identify the current user.');
       const people = new Map(users.map((user) => [user.ID, user]));
@@ -227,7 +273,9 @@ export function createWorkfrontClient({
         userId: currentUser.ID,
         capabilities: taskCapabilities(currentUser),
         projects: projects.map((raw) => normalize(raw, 'project', origin)),
-        tasks: tasks.map((raw) => normalize(raw, 'task', origin)),
+        tasks: tasks.map((raw) => labelled(normalize(raw, 'task', origin))),
+        statuses,
+        projectGroups: groupByProject,
         users: [...people.values()].map((user) => ({
           id: user.ID,
           name: user.name,
@@ -353,7 +401,7 @@ export function createWorkfrontClient({
         fields: TASK_FIELDS,
       }, 'POST');
       try {
-        return normalize(raw, 'task', origin);
+        return labelled(normalize(raw, 'task', origin));
       } catch {
         throw new WorkfrontError('The task may have been created, but its response was incomplete. Check Workfront before trying again.', { uncertain: true });
       }

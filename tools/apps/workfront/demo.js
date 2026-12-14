@@ -29,6 +29,13 @@ export const DEMO_CONTEXT = {
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+// Sample task statuses, including custom ones, as a Workfront group would define them.
+const DEMO_STATUSES = [
+  ['NEW', 'New', 'NEW'], ['RDY', 'Ready', 'NEW'], ['INP', 'In Progress', 'INP'],
+  ['BLK', 'Blocked', 'INP'], ['REV', 'In Review', 'INP'], ['APR', 'Approved', 'INP'],
+  ['ONH', 'On Hold', 'INP'], ['CPL', 'Complete', 'CPL'],
+].map(([value, label, equatesWith]) => ({ value, label, equatesWith }));
+
 export function createDemoClient(context = DEMO_CONTEXT) {
   const date = (days) => new Date(Date.now() + days * 86400000).toISOString();
   const person = (id, name, email) => ({
@@ -160,6 +167,8 @@ export function createDemoClient(context = DEMO_CONTEXT) {
         tasks,
         users,
         teams,
+        statuses: { byGroup: {}, all: DEMO_STATUSES },
+        projectGroups: {},
       });
     },
     async linkPage(taskId, page) {
@@ -187,14 +196,18 @@ export function createDemoClient(context = DEMO_CONTEXT) {
           assignedToId: assignments.userIds[0] || '',
           teamIds: assignments.teamIds,
         } : {}),
-        ...(status !== undefined ? { statusCode: status, status: TASK_STATUSES[status] } : {}),
+        ...(status !== undefined ? {
+          statusCode: status,
+          status: DEMO_STATUSES.find((entry) => entry.value === status)?.label || status,
+          statusEquates: DEMO_STATUSES.find((entry) => entry.value === status)?.equatesWith,
+        } : {}),
         ...(plannedCompletionDate !== undefined ? { dueDate: plannedCompletionDate || null } : {}),
       });
     },
     async completeTask(taskId) {
       guard(taskId);
       return save({
-        ...findTask(taskId), statusCode: 'CPL', status: TASK_STATUSES.CPL, percentComplete: 100,
+        ...findTask(taskId), statusCode: 'CPL', statusEquates: 'CPL', status: TASK_STATUSES.CPL, percentComplete: 100,
       });
     },
     async addNote(taskId, text) {
