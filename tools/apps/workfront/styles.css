@@ -951,7 +951,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
   }
 
   .detail-actions .button {
