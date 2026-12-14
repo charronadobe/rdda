@@ -154,6 +154,8 @@ detects most concurrent changes but cannot rule them out.
   points elsewhere. After writing, it rereads the URL again; if another user's
   overlapping link replaced it, you get an error instead of a success message,
   and further writes to that task are blocked until refresh.
+- **Unlinking** clears the task's URL field, only while the task still points at this
+  page, then rereads it to confirm; if Workfront still shows a URL you get an error.
 
 A write that lands between another user's reread and write, or after their
 verification, still wins (**last-write-wins**). Busy flags and duplicate-click

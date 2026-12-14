@@ -353,6 +353,12 @@ export function addPageLink(item, page) {
   };
 }
 
+// Clears the task's page link, but only when it points at this page.
+export function removePageLink(item, page) {
+  if (!isLinkedToPage(item, page)) return { item, removed: false };
+  return { item: { ...item, pageUrl: '', siteIds: [], pageLinks: [] }, removed: true };
+}
+
 export function taskDraft({
   name, projectId, description = '', dueDate = '', priority = 2, assignMe = false,
   assigneeIds = [], teamIds = [],

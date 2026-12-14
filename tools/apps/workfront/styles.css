@@ -83,6 +83,7 @@
   .icon[data-icon="plus"] { --icon: url('./assets/icons/S2_Icon_Add_20_N.svg'); }
   .icon[data-icon="file-text"] { --icon: url('./assets/icons/S2_Icon_FileText_20_N.svg'); }
   .icon[data-icon="link"] { --icon: url('./assets/icons/S2_Icon_Link_20_N.svg'); }
+  .icon[data-icon="unlink"] { --icon: url('./assets/icons/Unlink_20.svg'); }
   .icon[data-icon="layers"] { --icon: url('./assets/icons/S2_Icon_Layers_20_N.svg'); }
   .icon[data-icon="globe-2"] { --icon: url('./assets/icons/S2_Icon_GlobeGrid_20_N.svg'); }
   .icon[data-icon="user-round"] { --icon: url('./assets/icons/S2_Icon_User_20_N.svg'); }
@@ -943,13 +944,6 @@
 
   .detail-actions .button {
     width: 100%;
-  }
-
-  .button.is-linked {
-    border: 1px solid var(--s2-green-200);
-    background: var(--s2-green-100);
-    color: var(--s2-green-1100);
-    font-size: var(--s2-component-s-medium-font-size);
   }
 
   .detail-section {
