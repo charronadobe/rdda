@@ -645,6 +645,7 @@ function tagPicker(task, textarea) {
       return false;
     }
     textarea.value = draft;
+    textarea.dispatchEvent(new Event('input'));
     state.noteDrafts.set(task.id, draft);
     state.mentionDrafts.set(task.id, [...tagged().map((item) => item.id), user.id]);
     return true;
@@ -677,11 +678,18 @@ function noteForm(task) {
   input.rows = 3;
   input.required = true;
   input.value = state.noteDrafts.get(task.id) || '';
-  input.addEventListener('input', () => state.noteDrafts.set(task.id, input.value));
   const submit = button('Post comment', 'message-square');
   submit.type = 'submit';
   input.disabled = taskBusy(task);
-  submit.disabled = taskBusy(task);
+  // Posting needs some text: the button follows the field as it fills and empties.
+  const syncSubmit = () => {
+    submit.disabled = taskBusy(task) || !input.value.trim();
+  };
+  input.addEventListener('input', () => {
+    state.noteDrafts.set(task.id, input.value);
+    syncSubmit();
+  });
+  syncSubmit();
   label.append(input);
   const tags = tagPicker(task, input);
   form.append(label, tags.label, tags.chips, submit);
