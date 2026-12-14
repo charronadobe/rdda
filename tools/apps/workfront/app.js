@@ -19,7 +19,8 @@ import { connectToHost, putBriefInChat } from './host.js';
 import {
   dateInputValue, defaultScope, filterCatalog, formatBrief, isLinkedToPage, isOverdue, pageKey,
   parseWorkfrontDate, PRIORITIES, removeProjectFilter, searchTitles, searchUsers,
-  findMentionTrigger, isCompleteTask, matchMentionUsers, statusOptionsFor, taskUpdates,
+  findMentionTrigger, isCompleteTask, matchMentionUsers, mentionRanges, statusOptionsFor,
+  taskUpdates,
 } from './model.js';
 
 const find = (selector) => document.querySelector(selector);
@@ -652,6 +653,7 @@ function tagPicker(task, textarea) {
       });
       return chip;
     }));
+    syncMarks();
   }
 
   // Takes the user's @name (and the space after it) out of the comment text.
@@ -786,6 +788,101 @@ function tagPicker(task, textarea) {
     textarea.focus();
   }
 
+  // --- Tagged "@names" are shaded grey and act as one unit: click selects, Delete removes.
+  const backdrop = node('div', 'nx-input mention-backdrop');
+  backdrop.setAttribute('aria-hidden', 'true');
+  const ranges = () => mentionRanges(textarea.value, tagged().map(mentionText));
+
+  // The grey comes from the page's own buttons, so the shading always matches them.
+  function matchButtonGrey() {
+    const reference = document.querySelector('.detail-actions .nx-action-btn:not(:disabled)');
+    const grey = reference ? window.getComputedStyle(reference).backgroundColor : '';
+    if (grey && grey !== 'rgba(0, 0, 0, 0)' && grey !== 'transparent') {
+      backdrop.style.setProperty('--mention-grey', grey);
+    }
+  }
+
+  function fit() {
+    if (!textarea.isConnected) return;
+    textarea.style.height = 'auto';
+    const extra = textarea.offsetHeight - textarea.clientHeight;
+    textarea.style.height = `${textarea.scrollHeight + extra}px`;
+  }
+
+  function syncMarks() {
+    const { value, selectionStart, selectionEnd } = textarea;
+    const focused = document.activeElement === textarea;
+    const parts = [];
+    let cursor = 0;
+    ranges().forEach((range) => {
+      parts.push(document.createTextNode(value.slice(cursor, range.start)));
+      const mark = node('mark', 'mention-mark', value.slice(range.start, range.end));
+      mark.classList.toggle('is-active', focused && selectionStart === range.start
+        && selectionEnd === range.end);
+      parts.push(mark);
+      cursor = range.end;
+    });
+    parts.push(document.createTextNode(`${value.slice(cursor)}\u200b`));
+    backdrop.replaceChildren(...parts);
+    matchButtonGrey();
+  }
+
+  function deleteMention(range) {
+    const { value } = textarea;
+    const end = range.end + (value[range.end] === ' ' ? 1 : 0);
+    textarea.value = `${value.slice(0, range.start)}${value.slice(end)}`;
+    textarea.setSelectionRange(range.start, range.start);
+    const stillThere = mentionRanges(textarea.value, [range.name]).length > 0;
+    const user = tagged().find((entry) => mentionText(entry) === range.name);
+    if (user && !stillThere) {
+      state.mentionDrafts.set(task.id, tagged().filter((entry) => entry.id !== user.id)
+        .map((entry) => entry.id));
+    }
+    state.noteDrafts.set(task.id, textarea.value);
+    textarea.dispatchEvent(new Event('input'));
+    refresh();
+  }
+
+  // Clicking a name selects all of it (the darker grey); Backspace/Delete then removes it whole.
+  function selectClickedMention() {
+    const { selectionStart: start, selectionEnd: end } = textarea;
+    if (start !== end) return;
+    const range = ranges().find((entry) => start > entry.start && start <= entry.end);
+    if (range) textarea.setSelectionRange(range.start, range.end);
+  }
+
+  textarea.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const { selectionStart: start, selectionEnd: end } = textarea;
+    const list = ranges();
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      const target = start !== end
+        ? list.find((range) => range.start === start && range.end === end)
+        : list.find((range) => (event.key === 'Backspace'
+          ? start > range.start && start <= range.end
+          : start >= range.start && start < range.end));
+      if (target) {
+        event.preventDefault();
+        deleteMention(target);
+      }
+    } else if (event.key.length === 1 && start === end) {
+      // A name can't be edited from the inside: typing carries on after it.
+      const inside = list.find((range) => start > range.start && start < range.end);
+      if (inside) textarea.setSelectionRange(inside.end, inside.end);
+    }
+  });
+  ['input', 'keyup', 'select', 'selectionchange', 'focus', 'blur'].forEach((name) => {
+    textarea.addEventListener(name, () => {
+      if (name === 'input') fit();
+      syncMarks();
+    });
+  });
+  textarea.addEventListener('click', () => {
+    selectClickedMention();
+    syncMarks();
+  });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(textarea);
+
   textarea.addEventListener('input', updatePopup);
   textarea.addEventListener('click', updatePopup);
   textarea.addEventListener('blur', closePopup);
@@ -837,6 +934,8 @@ function tagPicker(task, textarea) {
     label,
     chips,
     popup,
+    backdrop,
+    fit,
     // Only users whose @name is still in the update text are tagged.
     mentions: (text) => tagged().filter((user) => text.includes(mentionText(user))),
   };
@@ -861,12 +960,14 @@ function noteForm(task) {
     syncSubmit();
   });
   syncSubmit();
-  label.append(input);
   const tags = tagPicker(task, input);
-  // The "@" list sits beside the field's label (not inside it) so it stays out of the label text.
-  const host = node('div', 'mention-host');
-  host.append(label, tags.popup);
-  form.append(host, tags.label, tags.chips, submit);
+  // The textarea sits over a layer that shades the tagged names; the "@" list opens on top.
+  const editor = node('div', 'mention-editor');
+  editor.append(tags.backdrop, input, tags.popup);
+  input.setAttribute('aria-label', 'New Comment');
+  label.append(editor);
+  form.append(label, tags.label, tags.chips, submit);
+  requestAnimationFrame(tags.fit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (taskBusy(task)) return;

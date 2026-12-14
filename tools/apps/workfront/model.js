@@ -321,6 +321,27 @@ export function searchUsers(users, search) {
   return query ? users.filter((user) => user.name.toLowerCase().includes(query)).slice(0, 8) : [];
 }
 
+// Where each tagged "@name" sits in the comment text (a name only counts at the start of a word
+// and not as part of a longer name), as sorted, non-overlapping { start, end, name } ranges.
+export function mentionRanges(text, names) {
+  const found = [];
+  [...new Set(names)].forEach((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`(^|\\s)(${escaped})(?![\\p{L}\\p{N}])`, 'gu');
+    [...text.matchAll(pattern)].forEach((match) => {
+      const start = match.index + match[1].length;
+      found.push({ start, end: start + name.length, name });
+    });
+  });
+  found.sort((first, second) => first.start - second.start || second.end - first.end);
+  let lastEnd = 0;
+  return found.filter((range) => {
+    if (range.start < lastEnd) return false;
+    lastEnd = range.end;
+    return true;
+  });
+}
+
 // Finds an "@" typed at the start of a word just before the caret, e.g. "Hi @ja" -> query "ja".
 // The query may contain spaces so full names can be typed ("@Jamie Riv").
 export function findMentionTrigger(text, caret) {
