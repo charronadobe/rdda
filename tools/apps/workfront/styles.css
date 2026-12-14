@@ -116,6 +116,14 @@
     border: 0;
   }
 
+  /* The Workfront bar, filters, search and tabs stay put while the list scrolls under them. */
+  .sticky-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--s2-gray-25);
+  }
+
   .topbar {
     min-height: 48px;
     border-bottom: 1px solid var(--line);
@@ -260,7 +268,8 @@
     height: 31px;
   }
 
-  .workspace {
+  .workspace,
+  .head-controls {
     max-width: 1400px;
     margin: 0 auto;
     padding: 16px 14px 18px;
@@ -510,7 +519,7 @@
     align-items: center;
     gap: 24px;
     min-height: 46px;
-    margin-bottom: 19px;
+    margin-bottom: 0;
     border-bottom: 1px solid var(--line);
   }
 
@@ -1276,7 +1285,8 @@
       padding-left: 24px;
     }
 
-    .workspace {
+    .workspace,
+    .head-controls {
       padding: 16px 24px 20px;
     }
 
@@ -1322,7 +1332,8 @@
       padding-left: 30px;
     }
 
-    .workspace {
+    .workspace,
+    .head-controls {
       padding: 16px 30px 22px;
     }
 
@@ -1365,9 +1376,15 @@
       padding-left: 44px;
     }
 
-    .workspace {
+    .workspace,
+    .head-controls {
       padding: 16px 44px 22px;
     }
+  }
+
+  /* After the width rules above so it wins: the frozen controls end at the tabs' rule. */
+  .head-controls {
+    padding-bottom: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {

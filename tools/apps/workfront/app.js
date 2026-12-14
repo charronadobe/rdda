@@ -1660,4 +1660,11 @@ findAll('[data-close]').forEach((control) => control.addEventListener('click', (
   if (control.dataset.close === 'edit-dialog' && state.writing.has(state.editing)) return;
   find(`#${control.dataset.close}`).close();
 }));
+// The frozen header must not cover rows that scroll into view (e.g. when one is focused).
+const stickyHead = document.getElementById('sticky-head');
+if (stickyHead && typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    document.documentElement.style.scrollPaddingTop = `${stickyHead.offsetHeight}px`;
+  }).observe(stickyHead);
+}
 reload();
