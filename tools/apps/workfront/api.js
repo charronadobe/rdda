@@ -358,6 +358,20 @@ export function createWorkfrontClient({
     completeTask(taskId) {
       return writeTask(taskId, { status: 'CPL', percentComplete: 100 });
     },
+    // Comments are read per task: Workfront returns the task's notes list empty in bulk searches.
+    async loadNotes(taskId) {
+      const data = await request('note/search', {
+        noteObjCode: 'TASK',
+        objID: taskId,
+        fields: 'ID,noteText,owner:name,entryDate',
+        entryDate_Sort: 'desc',
+        $$LIMIT: 100,
+      });
+      if (!Array.isArray(data)) throw new WorkfrontError('Workfront returned an invalid comment list.');
+      return data.filter((note) => typeof note.noteText === 'string').map((note) => ({
+        text: note.noteText, author: note.owner?.name || '', date: note.entryDate || null,
+      }));
+    },
     async addNote(taskId, text, mentions = []) {
       if (!text.trim()) throw new WorkfrontError('Enter an update before posting.');
       const note = { noteObjCode: 'TASK', objID: taskId, noteText: text.trim() };

@@ -47,6 +47,7 @@ const state = {
   writing: new Set(),
   readOnly: new Set(),
   commentBlocked: new Set(),
+  notesLoaded: new Set(),
   uncertain: new Set(),
   noteDrafts: new Map(),
   mentionDrafts: new Map(),
@@ -232,10 +233,29 @@ function notifyWrite(message, demoMessage) {
   notify(state.client.mode === 'demo' ? `${demoMessage} (demo only).` : message);
 }
 
+// Reads a task's comments from Workfront the first time it is opened (and after each refresh).
+async function loadNotesFor(item) {
+  if (item?.type !== 'task' || !state.client?.loadNotes || state.notesLoaded.has(item.id)) return;
+  state.notesLoaded.add(item.id);
+  const { client } = state;
+  try {
+    const notes = await client.loadNotes(item.id);
+    if (client !== state.client) return;
+    const task = state.catalog.tasks.find((entry) => entry.id === item.id);
+    if (task) task.notes = notes;
+    render();
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error('Could not load comments.', error);
+    state.notesLoaded.delete(item.id);
+  }
+}
+
 function chooseItem(item) {
   const selected = state.selected?.id === item.id && state.selected.type === item.type;
   state.selected = selected ? null : { id: item.id, type: item.type };
   render();
+  if (!selected) loadNotesFor(item);
   document.getElementById(itemId(item))?.focus();
 }
 
@@ -291,6 +311,7 @@ function chooseSuggestion(item) {
   state.selected = state.titleTarget;
   render();
   document.getElementById(itemId(item))?.focus();
+  loadNotesFor(item);
 }
 
 function renderSearch() {
@@ -869,6 +890,7 @@ async function reload() {
     state.catalog = catalog;
     state.readOnly.clear();
     state.commentBlocked.clear();
+    state.notesLoaded.clear();
     state.uncertain.clear();
     state.createDeniedProjects.clear();
     state.context = { ...state.context, userId: catalog.userId };
@@ -888,6 +910,7 @@ async function reload() {
     if (version === loadVersion) {
       state.loading = false;
       render();
+      loadNotesFor(selectedItem());
     }
   }
 }
