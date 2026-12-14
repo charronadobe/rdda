@@ -714,6 +714,18 @@
     margin-bottom: 0;
   }
 
+  /* Anchors the "@" user list to the comment field, where the caret is. */
+  .mention-host {
+    position: relative;
+  }
+
+  .mention-popup {
+    width: auto;
+    max-height: 220px;
+    margin: 0;
+    list-style: none;
+  }
+
   .note-form .button {
     justify-self: start;
   }

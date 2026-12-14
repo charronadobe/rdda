@@ -19,7 +19,7 @@ import { connectToHost, putBriefInChat } from './host.js';
 import {
   dateInputValue, defaultScope, filterCatalog, formatBrief, isLinkedToPage, isOverdue, pageKey,
   parseWorkfrontDate, PRIORITIES, removeProjectFilter, searchTitles, searchUsers,
-  isCompleteTask, statusOptionsFor, taskUpdates,
+  findMentionTrigger, isCompleteTask, matchMentionUsers, statusOptionsFor, taskUpdates,
 } from './model.js';
 
 const find = (selector) => document.querySelector(selector);
@@ -664,6 +664,149 @@ function tagPicker(task, textarea) {
     textarea.dispatchEvent(new Event('input'));
   }
 
+  // --- "@" in the comment text opens a user list at the caret.
+  const popup = node('ul', 'user-suggestions mention-popup');
+  popup.id = `${listId}-popup`;
+  popup.setAttribute('role', 'listbox');
+  popup.setAttribute('aria-label', 'Tag a user');
+  popup.hidden = true;
+  popup.addEventListener('pointerdown', (event) => event.preventDefault());
+  textarea.setAttribute('aria-autocomplete', 'list');
+  textarea.setAttribute('aria-controls', popup.id);
+  textarea.setAttribute('aria-expanded', 'false');
+  let trigger = null;
+  let matches = [];
+  let active = 0;
+
+  function closePopup() {
+    trigger = null;
+    matches = [];
+    popup.hidden = true;
+    textarea.setAttribute('aria-expanded', 'false');
+    textarea.removeAttribute('aria-activedescendant');
+  }
+
+  // Where the caret is, relative to the text field's container (mirrors the text in a hidden div).
+  function caretPosition(position) {
+    const style = window.getComputedStyle(textarea);
+    const mirror = document.createElement('div');
+    [
+      'boxSizing', 'width', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing',
+      'lineHeight', 'textTransform', 'wordSpacing', 'textIndent', 'paddingTop', 'paddingRight',
+      'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth',
+      'borderLeftWidth', 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle',
+      'borderLeftStyle', 'tabSize',
+    ].forEach((property) => { mirror.style[property] = style[property]; });
+    Object.assign(mirror.style, {
+      position: 'absolute', visibility: 'hidden', top: '0', left: '-9999px', overflow: 'hidden',
+      whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
+    });
+    mirror.textContent = textarea.value.slice(0, position);
+    const marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    mirror.append(marker);
+    document.body.append(mirror);
+    const lineHeight = Number.parseFloat(style.lineHeight)
+      || Number.parseFloat(style.fontSize) * 1.4;
+    const result = {
+      left: textarea.offsetLeft + marker.offsetLeft - textarea.scrollLeft,
+      top: textarea.offsetTop + marker.offsetTop - textarea.scrollTop + lineHeight,
+    };
+    mirror.remove();
+    return result;
+  }
+
+  function renderPopup() {
+    popup.replaceChildren(...matches.map((user, index) => {
+      const option = node('li', 'user-suggestion');
+      option.id = `${popup.id}-${index}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(index === active));
+      option.append(avatar(user), node('span', '', userLabel(user)));
+      // pointerdown (not click) so the text field keeps focus while picking.
+      option.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        pickInline(user);
+      });
+      return option;
+    }));
+    textarea.setAttribute('aria-activedescendant', `${popup.id}-${active}`);
+    popup.children[active]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function updatePopup() {
+    if (textarea.disabled || document.activeElement !== textarea) {
+      closePopup();
+      return;
+    }
+    const found = findMentionTrigger(textarea.value, textarea.selectionStart);
+    const current = tagged();
+    const candidates = found ? matchMentionUsers(
+      users.filter((user) => !current.some((item) => item.id === user.id)),
+      found.query,
+    ) : [];
+    if (!found || !candidates.length) {
+      closePopup();
+      return;
+    }
+    const changed = !trigger || trigger.query !== found.query || trigger.start !== found.start;
+    trigger = found;
+    matches = candidates;
+    if (changed) active = 0;
+    popup.hidden = false;
+    textarea.setAttribute('aria-expanded', 'true');
+    renderPopup();
+    const { left, top } = caretPosition(found.end);
+    const container = popup.offsetParent;
+    const width = Math.min(280, container ? container.clientWidth : 280);
+    popup.style.width = `${width}px`;
+    popup.style.left = `${Math.max(0, Math.min(left, (container?.clientWidth || width) - width))}px`;
+    popup.style.top = `${top + 2}px`;
+  }
+
+  function pickInline(user) {
+    if (!trigger) return;
+    const before = textarea.value.slice(0, trigger.start);
+    const after = textarea.value.slice(trigger.end).replace(/^ /, '');
+    const inserted = `${mentionText(user)} `;
+    const draft = `${before}${inserted}${after}`;
+    if (draft.length > COMMENT_MAX_LENGTH) {
+      notify(`Updates cannot exceed ${COMMENT_MAX_LENGTH} characters.`, true);
+      closePopup();
+      return;
+    }
+    const caret = before.length + inserted.length;
+    closePopup();
+    textarea.value = draft;
+    textarea.setSelectionRange(caret, caret);
+    state.noteDrafts.set(task.id, draft);
+    state.mentionDrafts.set(task.id, [...tagged().map((item) => item.id), user.id]);
+    textarea.dispatchEvent(new Event('input'));
+    refresh();
+    textarea.focus();
+  }
+
+  textarea.addEventListener('input', updatePopup);
+  textarea.addEventListener('click', updatePopup);
+  textarea.addEventListener('blur', closePopup);
+  textarea.addEventListener('keyup', (event) => {
+    if (!['ArrowUp', 'ArrowDown', 'Enter', 'Tab', 'Escape'].includes(event.key)) updatePopup();
+  });
+  textarea.addEventListener('keydown', (event) => {
+    if (popup.hidden || !matches.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      active = (active + (event.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length;
+      renderPopup();
+    } else if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault();
+      pickInline(matches[active]);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closePopup();
+    }
+  });
+
   function addMention(user) {
     const prefix = textarea.value.trimEnd();
     const draft = `${prefix}${prefix ? ' ' : ''}${mentionText(user)} `;
@@ -693,6 +836,7 @@ function tagPicker(task, textarea) {
   return {
     label,
     chips,
+    popup,
     // Only users whose @name is still in the update text are tagged.
     mentions: (text) => tagged().filter((user) => text.includes(mentionText(user))),
   };
@@ -719,7 +863,10 @@ function noteForm(task) {
   syncSubmit();
   label.append(input);
   const tags = tagPicker(task, input);
-  form.append(label, tags.label, tags.chips, submit);
+  // The "@" list sits beside the field's label (not inside it) so it stays out of the label text.
+  const host = node('div', 'mention-host');
+  host.append(label, tags.popup);
+  form.append(host, tags.label, tags.chips, submit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (taskBusy(task)) return;

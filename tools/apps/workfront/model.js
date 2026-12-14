@@ -321,6 +321,24 @@ export function searchUsers(users, search) {
   return query ? users.filter((user) => user.name.toLowerCase().includes(query)).slice(0, 8) : [];
 }
 
+// Finds an "@" typed at the start of a word just before the caret, e.g. "Hi @ja" -> query "ja".
+// The query may contain spaces so full names can be typed ("@Jamie Riv").
+export function findMentionTrigger(text, caret) {
+  const match = /(^|\s)@([^@\n]{0,40})$/.exec(text.slice(0, caret));
+  if (!match) return null;
+  return { start: match.index + match[1].length, end: caret, query: match[2] };
+}
+
+// Users whose name or email contains the typed text; names that start with it come first.
+export function matchMentionUsers(users, query, limit = 8) {
+  const text = query.trimStart().toLowerCase();
+  const startsWith = (user) => (user.name || '').toLowerCase().startsWith(text);
+  return users
+    .filter((user) => `${user.name || ''} ${user.email || ''}`.toLowerCase().includes(text))
+    .sort((first, second) => Number(startsWith(second)) - Number(startsWith(first)))
+    .slice(0, limit);
+}
+
 export function searchTitles(catalog, search) {
   const query = search.trim().toLowerCase();
   return query ? [...catalog.projects, ...catalog.tasks]
