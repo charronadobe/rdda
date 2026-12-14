@@ -1029,13 +1029,16 @@ function itemDetail(item) {
     notes.append(note);
   });
   inner.append(notes);
+  // Why the item matches the filter is shown, except assignments (the assignees are listed above).
   const links = node('div', 'detail-match');
-  links.append(reasonElement(item.matchReason));
+  if (item.matchReason && !item.matchReason.startsWith('Assigned to')) {
+    links.append(reasonElement(item.matchReason));
+  }
   if (item.pageUrl) {
     const label = item.pageLinks?.[0]?.path || item.siteIds?.[0] || item.pageUrl;
     links.append(externalLink(item.pageUrl, label));
   }
-  inner.append(links);
+  if (links.children.length) inner.append(links);
   return inner;
 }
 
